@@ -476,6 +476,9 @@
         slot.dataset.key = key;
         slot.classList.toggle('filled', !!p);
         slot.classList.toggle('you', !!isYou);
+        slot.classList.toggle('editable', !!isYou && p !== PREVIEW);
+        if (isYou && p !== PREVIEW) slot.title = 'Change your name';
+        else slot.removeAttribute('title');
         slot.style.setProperty('--pc', p ? p.color : '#ccc');
         slot.querySelector('.avatar').innerHTML = p ? avatarImg(p === PREVIEW ? savedName() || p.name : p.name) : '<span class="av av-empty"></span>';
         slot.querySelector('.slot-name').textContent = p ? p.name : 'Open seat';
@@ -579,9 +582,11 @@
   }
   net.setName(savedName());
   let afterName = null;
-  function withName(then) {
+  function withName(then, editing = false) {
     afterName = then;
-    $('name-modal-input').value = savedName();
+    $('name-kicker').textContent = editing ? 'Change your name' : 'Welcome to Decimates';
+    $('name-submit').textContent = editing ? 'Save' : "Let's go";
+    $('name-modal-input').value = editing && me() ? me().name : savedName();
     $('name-overlay').classList.add('show');
     setTimeout(() => { $('name-modal-input').focus(); $('name-modal-input').select(); }, 50);
   }
@@ -600,6 +605,14 @@
     const then = afterName;
     afterName = null;
     if (then) then();
+  });
+
+  // Your own tile in the lobby: change your name.
+  $('slots').addEventListener('click', (e) => {
+    if (!e.target.closest('.slot.editable') || !state.playerId) return;
+    withName(() => {
+      if (me() && me().name !== savedName()) net.emit('input', { type: 'rename', name: savedName() });
+    }, true);
   });
 
   $('create-btn').addEventListener('click', () => withName(() => {
