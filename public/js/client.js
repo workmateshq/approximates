@@ -188,8 +188,10 @@
       const t = ac.currentTime;
       for (let i = 0; i < 5; i++) noise(t + i * 0.07, 0.05, 'bandpass', 3500 + Math.random() * 1500, 0.06, 2);
     },
-    // The loser gets scrunched into a ball: crinkly paper bursts, then a thud as it's tossed.
+    // The loser gets scrunched into a ball: the recording (sound/paper-scrunch.mp3), or if it hasn't loaded
+    // yet, crinkly synthesised bursts and a thud as it's tossed.
     crumple() {
+      if (playSample('paper-scrunch')) return;
       const t = ac.currentTime;
       for (let i = 0; i < 14; i++) noise(t + Math.random() * 0.45, 0.03 + Math.random() * 0.05, 'bandpass', 1500 + Math.random() * 3500, 0.12 + Math.random() * 0.18, 1.5);
       tone(t + 0.75, 'sine', 160, 70, 0.18, 0.35, 0.003);
@@ -321,7 +323,7 @@
     $('setup-view').style.display = 'none';
     $('room-view').style.display = 'block';
     $('room-code-txt').textContent = payload.roomCode;
-    ['intro-vo', 'final-round-vo', 'golf-clap'].forEach(loadSample);
+    ['intro-vo', 'final-round-vo', 'golf-clap', 'paper-scrunch'].forEach(loadSample);
     $('lobby-card').classList.toggle('link-room', state.linkRoom);
     renderSlots();
     const count = state.lobby.players.length;
