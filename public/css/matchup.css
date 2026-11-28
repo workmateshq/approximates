@@ -72,23 +72,24 @@
 .frame-author .author-av { width: 28px; height: 28px; }
 .frame-points { font-family: var(--hand); font-size: 26px; line-height: 1; color: var(--red); min-height: 26px; }
 
-/* The teacher's stamp */
+/* The teacher's stamp: a small badge over the top-right corner of the page, so the drawing stays clear */
 .frame .stamp {
-  position: absolute; left: 50%; top: 50%; z-index: 3; padding: 6px 16px; white-space: nowrap; pointer-events: none;
-  font-family: var(--ui); font-weight: 900; font-size: clamp(20px, 3vw, 32px); letter-spacing: 0.02em; text-transform: uppercase;
-  color: var(--green); border-radius: 10px; box-shadow: inset 0 0 0 4px var(--green); background: rgba(255, 255, 255, 0.6);
-  max-width: 92%; overflow: hidden; text-overflow: ellipsis;
-  opacity: 0; transform: translate(-50%, -50%) rotate(-12deg) scale(2.4);
+  position: absolute; right: -14px; top: -16px; z-index: 3; padding: 5px 12px; white-space: nowrap; pointer-events: none;
+  font-family: var(--ui); font-weight: 900; font-size: 17px; letter-spacing: 0.02em; text-transform: uppercase;
+  color: var(--green); border-radius: 9px; box-shadow: inset 0 0 0 3px var(--green), 0 4px 12px rgba(31, 42, 68, 0.14); background: #fff;
+  max-width: 75%; overflow: hidden; text-overflow: ellipsis;
+  opacity: 0; transform: rotate(8deg) scale(2.2); transform-origin: 70% 50%;
 }
 .frame.win .stamp { animation: stamp 0.45s cubic-bezier(.3, 1.6, .5, 1) forwards; }
 .frame.win .paper { box-shadow: 0 0 0 5px var(--green), var(--shadow); }
-.frame .stamp.long { font-size: clamp(16px, 2.2vw, 24px); }
+.frame .stamp.long { font-size: 14px; }
 @keyframes stamp {
-  0% { opacity: 0; transform: translate(-50%, -50%) rotate(-12deg) scale(2.4); }
-  100% { opacity: 0.92; transform: translate(-50%, -50%) rotate(-12deg) scale(1); }
+  0% { opacity: 0; transform: rotate(8deg) scale(2.2); }
+  100% { opacity: 1; transform: rotate(8deg) scale(1); }
 }
-.mu-drawings.final .frame .stamp { font-size: 17px; padding: 4px 10px; box-shadow: inset 0 0 0 3px var(--green); }
-.mu-drawings.final .frame .stamp.long { font-size: 14px; }
+.frame.win.mine::before { display: none; } /* the stamp takes the corner */
+.mu-drawings.final .frame .stamp { right: 6px; top: -12px; font-size: 14px; padding: 4px 9px; box-shadow: inset 0 0 0 2.5px var(--green), 0 3px 10px rgba(31, 42, 68, 0.14); }
+.mu-drawings.final .frame .stamp.long { font-size: 12px; }
 
 /* The loser: screwed up into a ball and lobbed off the bottom of the screen. Its name stays behind. */
 .frame.crumple .paper { animation: crumple 1.9s cubic-bezier(.45, 0, .7, .5) forwards; }
@@ -143,5 +144,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .frame.crumple .paper { animation: none; visibility: hidden; }
-  .frame.win .stamp { animation: none; opacity: 0.92; transform: translate(-50%, -50%) rotate(-12deg); }
+  .frame.win .stamp { animation: none; opacity: 1; transform: rotate(8deg); }
 }

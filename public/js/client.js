@@ -1046,7 +1046,7 @@
       el.className = `frame${d.empty ? ' empty' : ''}`;
       el.dataset.i = i;
       el.disabled = true;
-      el.innerHTML = `<span class="paper"><canvas aria-hidden="true"></canvas>${d.empty ? '<span class="blank-note">(blank page)</span>' : ''}<span class="stamp" aria-hidden="true"></span></span>
+      el.innerHTML = `<span class="paper"><canvas aria-hidden="true"></canvas>${d.empty ? '<span class="blank-note">(blank page)</span>' : ''}</span><span class="stamp" aria-hidden="true"></span>
         <span class="frame-letter">${m.final ? i + 1 : 'AB'[i]}</span>
         <span class="frame-voters"></span>
         <span class="frame-author"></span>
@@ -1444,20 +1444,20 @@
     if (d.winner) {
       const label = (d.tie ? 'Dead heat' : d.attempt ? `Attempt ${d.attempt} wins!` : `${d.name} wins!`).toUpperCase();
       ctx.save();
-      ctx.translate(50 + Draw.W - 190, 140);
-      ctx.rotate(-0.21);
-      ctx.font = '900 30px Archivo';
-      const w = Math.min(ctx.measureText(label).width, 360) + 32;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+      ctx.font = '900 24px Archivo';
+      const w = Math.min(ctx.measureText(label).width, 300) + 28;
+      ctx.translate(50 + Draw.W - w / 2 + 14, 50);
+      ctx.rotate(0.14);
+      ctx.fillStyle = '#fff';
       ctx.strokeStyle = '#2f8f4e';
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.roundRect(-w / 2, -28, w, 56, 10);
+      ctx.roundRect(-w / 2, -22, w, 44, 9);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#2f8f4e';
       ctx.textAlign = 'center';
-      ctx.fillText(label, 0, 11, 360);
+      ctx.fillText(label, 0, 9, 300);
       ctx.restore();
     }
     const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
