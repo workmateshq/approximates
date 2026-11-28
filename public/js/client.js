@@ -746,24 +746,25 @@
       kicker: 'How to play',
       title: 'Approximates',
       rules: [
-        [1.5, 'Write something for someone else to draw. You get 40 seconds.'],
-        [5.0, 'Then draw what you\'re given: two drawings, 60 seconds each. No undo.'],
-        [9.0, 'The drawings go head to head, and everyone else votes for the best one.'],
-        [13.0, 'The winner is close enough. The loser gets crumpled up.'],
-        [17.0, 'Votes are points. Round 2 counts double, and the final triple.'],
+        // Timed to the voiceover (sound/intro-vo.mp3, 30.8 s)
+        [4.2, 'Write something for someone else to draw (40 seconds). Keep it suitable for work!'],
+        [12.3, 'Then draw whatever you\'re given: two drawings, 60 seconds each. No undo. Make every line count.'],
+        [20.6, 'The drawings go head to head, and everyone else votes for the best one.'],
+        [24.6, 'The winning doodle gets points (double in round 2, triple in the final). The loser gets screwed up and chucked in the bin.'],
       ],
-      cta: [21.0, 'Pencils at the ready.'],
+      cta: [29.1, 'Pencils down!'],
     },
     final: {
       sound: 'final-round-vo',
       kicker: 'Round 3',
       title: 'The final',
       rules: [
-        [1.0, 'Everyone draws the exact same prompt.'],
-        [3.0, 'All the drawings go up together. Pick up to 3 favourites (not your own).'],
-        [5.5, 'Every vote is worth triple points.'],
+        // Timed to the voiceover (sound/final-round-vo.mp3, 13.3 s)
+        [5.0, 'Everyone draws the exact same prompt.'],
+        [7.4, 'All the drawings go up together. Vote for up to 3 favourites, not your own. (I will be checking.)'],
+        [10.4, 'Every vote is worth triple points.'],
       ],
-      cta: [7.0, 'Make it approximately perfect.'],
+      cta: [11.9, 'Heads down!'],
     },
   };
   let intro = null;

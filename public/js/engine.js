@@ -40,8 +40,8 @@
   const WRITER_BONUS = 100; // x the round number, when both drawings got votes and it was within 1
   const STANDINGS_MS = 5000; // the final scoreboard, before the podium
   const NEXT_ROUND_SECONDS = 30; // between rounds: players press "Play next round"; whoever has by then plays on
-  const INTRO_MS = 25000; // how to play (the host can skip it)
-  const FINAL_INTRO_MS = 9000; // before the final: what's different
+  const INTRO_MS = 32000; // how to play (the host can skip it)
+  const FINAL_INTRO_MS = 14500; // before the final: what's different
   const WINNER_VOS = 3;
   const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I/O to avoid confusion with 1/0
   const PLAYER_COLORS = ['#E8432E', '#2E7DD7', '#F5B400', '#3BA55C', '#9B59D0', '#EE7A1F', '#E64E9B', '#1FA9A0'];
