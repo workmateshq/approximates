@@ -5,7 +5,7 @@ const Ideas = require('../public/js/ideas.js');
 
 const {
   GameRoom, ringDeal, scoreMatchup, isClose, sanitizeDrawing, sanitizePrompt, PROMPT_MAX,
-  PROMPT_SECONDS, DRAW_SECONDS, GRACE_MS, NEXT_DRAWING_MS, SHOW_MS, FINAL_SHOW_MS, VOTE_SECONDS, REVEAL_MS,
+  PROMPT_SECONDS, DRAW_SECONDS, GRACE_MS, NEXT_DRAWING_MS, SHOW_MS, finalShowPlan, VOTE_SECONDS, REVEAL_MS,
   CLEAN_SWEEP_BONUS, WRITER_BONUS, NEXT_ROUND_SECONDS, STANDINGS_MS, ROUNDS, MIN_PLAYERS, CANVAS_W, CANVAS_H, MAX_POINTS,
 } = E;
 
@@ -50,8 +50,10 @@ function writeAll(ctx, n) {
   ids(n).forEach((id) => ctx.room.input(id, { type: 'prompt', round: ctx.room.round, text: `Prompt by ${id}`, done: true }));
 }
 // Everyone draws something and presses Done (this session).
+// Everyone draws and presses done; the drawing clock always runs to the end.
 function drawAll(ctx, n) {
   ids(n).forEach((id) => ctx.room.input(id, { type: 'drawing', strokes: LINE, done: true }));
+  ctx.advance(ctx.room.endsAt - ctx.now() + GRACE_MS + 10);
 }
 
 test('ideas: plenty of unique suggestions and final prompts', () => {
@@ -220,7 +222,8 @@ test('a whole game: 2 rounds, the final (one shared prompt, everyone\'s drawing,
   drawAll(ctx, 4);
   assert.equal(ctx.room.phase, 'matchup');
   assert.equal(ctx.room.matchup.drawings.length, 4);
-  ctx.advance(FINAL_SHOW_MS);
+  assert.ok(finalShowPlan(8).ms > finalShowPlan(4).ms, 'more drawings, a longer show');
+  ctx.advance(finalShowPlan(4).ms);
   const m = ctx.room.matchup;
   const mine = m.drawings.findIndex((d) => d.author === 'p1');
   assert.equal(ctx.room.input('p1', { type: 'vote', choices: [mine] }), false, 'not your own');
@@ -243,7 +246,10 @@ test('players and the crowd: leavers don\'t hold anything up; the host hands ove
   ['p2', 'p3'].forEach((id) => ctx.room.input(id, { type: 'drawing', strokes: LINE, done: true }));
   ctx.room.leave('p1');
   assert.equal(ctx.room.hostId, 'p2');
-  assert.notEqual(ctx.room.phase, 'draw', 'the host leaving mid-draw: the rest were done');
+  assert.equal(ctx.room.phase, 'draw', 'the clock still runs for the rest');
+  ctx.room.leave('p2');
+  ctx.room.leave('p3');
+  assert.notEqual(ctx.room.phase, 'draw', 'nobody left drawing: no point waiting');
 });
 
 test('renaming: a clash gets a number, empty names are refused', () => {
@@ -276,10 +282,13 @@ test('solo practice: draw your prompt twice, judge your own attempts, no points'
   assert.equal(ctx.room.phase, 'draw');
   assert.equal(ctx.room.drawSteps, 2);
   ctx.room.input('p1', { type: 'drawing', round: 1, step: 1, strokes: [[0, 0, 1, 1, 50, 50]], done: true });
+  assert.equal(ctx.room.phase, 'draw', 'done, but the clock runs out first');
+  ctx.advance(DRAW_SECONDS * 1000 + GRACE_MS);
   assert.equal(ctx.room.phase, 'between');
   ctx.advance(NEXT_DRAWING_MS + 50);
   assert.equal(ctx.room.phase, 'draw');
   ctx.room.input('p1', { type: 'drawing', round: 1, step: 2, strokes: [[1, 1, 9, 9, 90, 90], [2, 0, 5, 5, 6, 6]], done: true });
+  ctx.advance(DRAW_SECONDS * 1000 + GRACE_MS);
   assert.equal(ctx.room.phase, 'matchup');
   assert.equal(ctx.room.matchups.length, 1);
   const m = ctx.room.matchups[0];
@@ -302,4 +311,20 @@ test('solo practice: draw your prompt twice, judge your own attempts, no points'
 test('the rainbow picker: custom #rrggbb colours are kept, anything else is dropped', () => {
   assert.deepEqual(sanitizeDrawing([['#7B3FE4', 1, 1, 1, 2, 2]]), [['#7b3fe4', 1, 1, 1, 2, 2]]);
   assert.deepEqual(sanitizeDrawing([['red', 1, 1, 1, 2, 2], ['#12345', 0, 1, 1], ['url(x)', 0, 1, 1]]), []);
+});
+
+test('done is not final: drawing again un-marks you, and the round waits', () => {
+  const ctx = startedGame(3);
+  writeAll(ctx, 3);
+  assert.equal(ctx.room.phase, 'draw');
+  ctx.room.input('p1', { type: 'drawing', round: 1, step: 1, strokes: [[0, 0, 1, 1, 5, 5]], done: true });
+  ctx.room.input('p2', { type: 'drawing', round: 1, step: 1, strokes: [[0, 0, 1, 1, 5, 5]], done: true });
+  ctx.room.input('p1', { type: 'drawing', round: 1, step: 1, strokes: [[0, 0, 1, 1, 5, 5], [1, 1, 9, 9, 20, 20]], done: false });
+  assert.deepEqual(ctx.last('phase').data.done, ['p2']);
+  ctx.room.input('p3', { type: 'drawing', round: 1, step: 1, strokes: [[0, 0, 1, 1, 5, 5]], done: true });
+  ctx.room.input('p1', { type: 'drawing', round: 1, step: 1, strokes: [[0, 0, 1, 1, 5, 5], [1, 1, 9, 9, 20, 20]], done: true });
+  assert.equal(ctx.room.phase, 'draw', 'everyone done, but the clock still runs');
+  ctx.advance(DRAW_SECONDS * 1000 + GRACE_MS);
+  assert.equal(ctx.room.phase, 'between', "time's up: on to the next drawing");
+  assert.equal(ctx.room.drawings.get(`${ctx.room.promptFor('p1', 1)}:p1:1`).length, 2, 'the tweak after done counts');
 });

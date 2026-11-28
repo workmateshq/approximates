@@ -29,7 +29,11 @@
   const NEXT_DRAWING_MS = 2500; // the "Next one!" card between the two drawings
   const PROMPT_MAX = 70; // characters in a prompt
   const SHOW_MS = 13000; // the prompt, drawing A replayed, OR, drawing B replayed, then a moment before the vote
-  const FINAL_SHOW_MS = 9000; // the final: everyone's drawings replay together
+  // The final: everyone's drawings replay one after another (a short intro, each in turn, then a beat).
+  const finalShowPlan = (n) => {
+    const per = n <= 4 ? 3.5 : 2.6;
+    return { start: 1.2, per, ms: Math.round((1.2 + Math.max(1, n) * per + 1.2) * 1000) };
+  };
   const VOTE_SECONDS = 15;
   const FINAL_VOTE_SECONDS = 30;
   const FINAL_PICKS = 3;
@@ -254,7 +258,7 @@
         if (this.allWritten()) this.dealDrawings();
         else this.broadcastPhase();
       } else if (this.phase === 'draw') {
-        if (this.allDrawn()) this.afterDrawing();
+        if (!this.order.some((id) => this.members.has(id))) this.afterDrawing(); // nobody left drawing
         else this.broadcastPhase();
       } else if (this.phase === 'matchup' && this.step === 'vote') {
         if (this.allVoted()) this.votesIn();
@@ -451,16 +455,16 @@
       const p = this.promptFor(id, this.drawStep);
       if (p === undefined || !this.members.has(id)) return false;
       if (msg.strokes !== undefined) this.drawings.set(`${p}:${id}:${this.drawStep}`, sanitizeDrawing(msg.strokes));
+      // Done just shows the others you're finished: the clock always runs out, and you can keep tweaking.
       if (msg.done === true && !this.drawn.has(id)) {
         this.drawn.add(id);
-        if (this.allDrawn()) this.afterDrawing();
-        else this.broadcastPhase();
+        this.broadcastPhase();
+      } else if (msg.done === false && this.drawn.has(id)) {
+        // Back to it: done players can keep drawing until the clock runs out.
+        this.drawn.delete(id);
+        this.broadcastPhase();
       }
       return true;
-    }
-
-    allDrawn() {
-      return this.order.every((id) => !this.members.has(id) || this.drawn.has(id));
     }
 
     // A drawing session is over: the next one (after a short "Next one!" card), or the matchups.
@@ -503,7 +507,7 @@
       this.mu = index;
       this.step = 'show';
       this.ready = new Set();
-      this.stepEndsAt = this.now() + (this.matchup.final ? FINAL_SHOW_MS : SHOW_MS);
+      this.stepEndsAt = this.now() + (this.matchup.final ? finalShowPlan(this.matchup.drawings.length).ms : SHOW_MS);
       this.broadcastPhase();
     }
 
@@ -718,7 +722,7 @@
         count: this.matchups.length,
         step: this.step,
         stepEndsAt: this.stepEndsAt,
-        stepMs: this.step === 'show' ? (m.final ? FINAL_SHOW_MS : SHOW_MS)
+        stepMs: this.step === 'show' ? (m.final ? finalShowPlan(m.drawings.length).ms : SHOW_MS)
           : this.step === 'vote' ? (m.final ? FINAL_VOTE_SECONDS : VOTE_SECONDS) * 1000 : REVEAL_MS,
         final: m.final,
         picks: m.final ? Math.min(FINAL_PICKS, Math.max(1, m.drawings.length - 1)) : 1,
@@ -833,7 +837,7 @@
     NEXT_DRAWING_MS,
     PROMPT_MAX,
     SHOW_MS,
-    FINAL_SHOW_MS,
+    finalShowPlan,
     VOTE_SECONDS,
     FINAL_VOTE_SECONDS,
     FINAL_PICKS,

@@ -11,7 +11,7 @@
 .draw-view.finished .draw-paper { filter: saturate(0.8); }
 .draw-view.finished #draw-canvas { cursor: default; }
 .draw-view.finished .draw-paper::after {
-  content: 'Done!'; position: absolute; right: 18px; top: 14px; font-family: var(--hand); font-size: 34px; color: var(--red);
+  content: 'Pencils down!'; position: absolute; right: 18px; top: 14px; font-family: var(--hand); font-size: 34px; color: var(--red);
   transform: rotate(-8deg); padding: 0 12px; border-radius: 10px; box-shadow: inset 0 0 0 3px var(--red);
 }
 .draw-tools { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; justify-content: center; }

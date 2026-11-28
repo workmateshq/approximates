@@ -38,6 +38,10 @@
 .frame:nth-child(odd) { --tilt: -1.2deg; }
 .frame:nth-child(even) { --tilt: 1deg; }
 .frame.in { opacity: 1; transform: rotate(var(--tilt)); }
+/* The final's turn-by-turn replay: pages waiting their turn are faded; the one being drawn is outlined */
+.frame.queued .paper { opacity: 0.45; }
+.frame.live .paper { box-shadow: 0 0 0 4px rgba(43, 95, 180, 0.55), var(--shadow); }
+.frame .paper { transition: opacity 0.3s, box-shadow 0.2s, filter 0.3s; }
 .frame:not(:disabled) { cursor: pointer; }
 .frame:not(:disabled):hover .paper { box-shadow: 0 0 0 4px rgba(43, 95, 180, 0.35), var(--shadow); }
 .frame:focus-visible { outline: none; }

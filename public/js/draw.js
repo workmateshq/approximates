@@ -117,7 +117,7 @@
   }
 
   // A drawing pad on a canvas. onChange(strokes) fires as you draw (throttle on the caller's side).
-  function createPad(canvas, { onChange } = {}) {
+  function createPad(canvas, { onChange, onStart } = {}) {
     const pad = { strokes: [], color: 0, size: 1, enabled: true };
     let current = null;
     let ctx = fit(canvas);
@@ -133,6 +133,7 @@
       canvas.setPointerCapture(e.pointerId);
       ctx = fit(canvas);
       const [x, y] = toPage(e);
+      if (onStart) onStart();
       current = [pad.color, pad.size, Math.round(x), Math.round(y)];
       pad.strokes.push(current);
       drawSegment(ctx, current, 0, 1);

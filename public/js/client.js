@@ -848,10 +848,10 @@
   });
 
   // ---------- Drawing ----------
-  const dr = { key: null, pad: null, done: false, sendTimer: null, lastSend: 0, tick: null };
+  const dr = { key: null, pad: null, done: false, locked: false, undone: 0, sendTimer: null, lastSend: 0, tick: null };
   function drawPad() {
     if (!dr.pad) {
-      dr.pad = Draw.createPad($('draw-canvas'), { onChange: () => queueDrawing() });
+      dr.pad = Draw.createPad($('draw-canvas'), { onChange: () => queueDrawing(), onStart: () => backToDrawing() });
       buildTools();
     }
     return dr.pad;
@@ -918,9 +918,29 @@
     clearTimeout(dr.sendTimer);
     net.emit('input', { type: 'drawing', round: p.round, step: p.drawStep, strokes: dr.pad.strokes, ...extra });
   }
+  // "I'm done" doesn't lock the page: keep tweaking until the clock runs out (drawing again un-marks you, so
+  // the round can't end mid-stroke). When everyone's done, it moves on early.
+  function markDone() {
+    const p = state.phase;
+    if (dr.done || dr.locked || !p || p.phase !== 'draw' || !p.assigned[state.playerId]) return;
+    dr.done = true;
+    sendDrawing({ done: true });
+    if (state.phase !== p) return;
+    renderDraw(p);
+  }
+  function backToDrawing() {
+    const p = state.phase;
+    if (!dr.done || dr.locked || !p || p.phase !== 'draw') return;
+    dr.done = false;
+    dr.undone = performance.now();
+    sendDrawing({ done: false });
+    renderDraw(p);
+  }
+  // Time's up: the page is locked and sent as it is.
   function finishDrawing() {
     const p = state.phase;
-    if (dr.done || !p || p.phase !== 'draw' || !p.assigned[state.playerId]) return;
+    if (dr.locked || !p || p.phase !== 'draw' || !p.assigned[state.playerId]) return;
+    dr.locked = true;
     dr.done = true;
     dr.pad.enabled = false;
     sendDrawing({ done: true });
@@ -941,6 +961,8 @@
       pad.reset();
       pad.enabled = !!prompt;
       dr.done = false;
+      dr.locked = false;
+      dr.undone = 0;
       dr.lastSend = 0;
       playSfx('whistle');
       if (prompt) {
@@ -952,16 +974,19 @@
   }
   function renderDraw(p) {
     const prompt = p.assigned && p.assigned[state.playerId];
-    if ((p.done || []).includes(state.playerId) && dr.pad) { dr.done = true; dr.pad.enabled = false; }
+    // The host's list can lag a moment behind going back to drawing; trust your own state for a second.
+    if (dr.pad && !dr.locked && performance.now() - (dr.undone || 0) > 1000) dr.done = (p.done || []).includes(state.playerId);
     $('draw-round').innerHTML = p.final ? `The final · round <b>${p.round}</b>` : `Round <b>${p.round}</b> · drawing ${p.drawStep} of ${p.drawSteps}`;
     $('draw-card').hidden = !prompt;
     $('draw-watch').hidden = !!prompt;
     $('draw-prompt-text').textContent = prompt || '';
-    $('draw-view').classList.toggle('finished', dr.done);
+    $('draw-view').classList.toggle('finished', dr.locked);
+    $('draw-view').classList.toggle('marked-done', dr.done && !dr.locked);
     $('draw-done').disabled = dr.done;
     $('draw-done').textContent = dr.done ? 'Done ✓' : "I'm done";
     $('draw-help').innerHTML = !prompt ? 'The artists are at work. Get ready to vote.'
-      : dr.done ? '<b>Done!</b> Waiting for everyone else...'
+      : dr.locked ? `<b>Time's up!</b> Pencils down.`
+        : dr.done ? `<b>Done!</b> You can keep tweaking it until time's up.`
         : p.drawSteps === 2 && (p.players || []).length < Engine.SCORING_PLAYERS ? (p.drawStep === 1 ? 'Practice: you get two attempts at this one. No undo.' : 'Attempt 2: same prompt, draw it again. No undo.')
           : 'No undo. Commit to every line.';
     readyPills($('draw-ready'), Object.keys(p.assigned || {}), p.done);
@@ -970,7 +995,7 @@
     $('draw-view').hidden = true;
     $('between-overlay').classList.remove('show');
   }
-  $('draw-done').addEventListener('click', () => { finishDrawing(); playSfx('submit'); });
+  $('draw-done').addEventListener('click', () => { markDone(); playSfx('submit'); });
   window.addEventListener('resize', () => { if (dr.pad && !$('draw-view').hidden) dr.pad.redraw(); });
 
   // The clocks: writing and drawing count down; at 0 your drawing is sent as it is.
@@ -1071,7 +1096,7 @@
   function runShow(m) {
     const t = stepElapsed(m);
     const fs = frames();
-    fs.forEach((f) => f.classList.remove('in', 'picked', 'mine', 'win', 'lose', 'crumpled', 'tie'));
+    fs.forEach((f) => f.classList.remove('in', 'picked', 'mine', 'win', 'lose', 'crumpled', 'tie', 'queued', 'live'));
     const or = document.querySelector('#mu-drawings .mu-or');
     if (or) or.classList.remove('in');
     if (t < 0.3) {
@@ -1079,17 +1104,30 @@
       playSfx('whistle');
       announce(`${m.writer ? `${m.writer.name}'s prompt` : 'The prompt'}: ${m.prompt}`);
     }
-    // Head to head: drawing A replays, then OR, then drawing B. The final: everyone's at once.
-    const slots = m.final ? fs.map(() => [1.5, 5]) : [[1.8, 4], [6.6, 4]];
+    // Head to head: drawing A replays, then OR, then drawing B. The final: every page goes up blank, then each
+    // drawing replays in turn (outlined while it's being drawn).
+    const plan = Engine.finalShowPlan(fs.length);
+    const slots = m.final ? fs.map((_, i) => [plan.start + i * plan.per, plan.per - 0.4]) : [[1.8, 4], [6.6, 4]];
+    if (m.final) {
+      later((0.4 - t) * 1000, () => fs.forEach((f, i) => {
+        f.classList.add('in');
+        if (t < slots[i][0]) f.classList.add('queued');
+      }));
+    }
     fs.forEach((f, i) => {
       const [at, secs] = slots[i] || [1.8, 4];
       later((at - t) * 1000, () => {
         f.classList.add('in');
+        f.classList.remove('queued');
         const canvas = f.querySelector('canvas');
         const into = Math.max(0, t - at) * 1000;
         if (into >= secs * 1000) Draw.render(canvas, mu.strokes[i]);
         else {
-          if (into < 200) playSfx(m.final ? 'bloop' : 'scribble');
+          if (into < 200) playSfx('scribble');
+          if (m.final) {
+            f.classList.add('live');
+            later((at + secs - t) * 1000, () => f.classList.remove('live'));
+          }
           mu.stops.push(Draw.replay(canvas, mu.strokes[i], secs * 1000, into));
         }
       });
@@ -1104,7 +1142,9 @@
   // Makes sure every drawing is on screen in full (for anyone arriving after the replay).
   function settleDrawings() {
     frames().forEach((f, i) => {
-      if (f.classList.contains('in')) return;
+      const waiting = f.classList.contains('queued');
+      f.classList.remove('queued', 'live');
+      if (f.classList.contains('in') && !waiting) return;
       f.classList.add('in');
       Draw.render(f.querySelector('canvas'), mu.strokes[i]);
     });
