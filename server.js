@@ -8,4 +8,4 @@ const app = express();
 app.use(express.static(path.join(__dirname, 'public')));
 // Same as public/404.html on GitHub Pages: /mate opens the "mate" link room.
 app.get('/:room', (req, res) => res.redirect(`/?room=${encodeURIComponent(req.params.room.toLowerCase())}`));
-app.listen(PORT, () => console.log(`Decimates running on http://localhost:${PORT}`));
+app.listen(PORT, () => console.log(`Approximates running on http://localhost:${PORT}`));

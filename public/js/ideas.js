@@ -1,0 +1,173 @@
+// Drawing prompts for Approximates. Players write their own prompts for each other; these are the suggestions
+// for "Need an idea?", the fallback for anyone who runs out of time, and the shared prompt for the final.
+// Built to be drawable in 90 seconds, but specific enough to be funny.
+// Runs in the browser (window.ApproximatesIdeas) and in Node for tests (require).
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.ApproximatesIdeas = factory();
+})(typeof self !== 'undefined' ? self : this, () => {
+  const IDEAS = [
+    // ---------- Work life ----------
+    'The office printer finally fighting back',
+    'A meeting that should have been an email',
+    'Your face when someone says "quick call?"',
+    'The last biscuit in the office kitchen',
+    'A very important spreadsheet',
+    'Someone microwaving fish at work',
+    'The boss arriving early on a Monday',
+    'A desk plant that has given up',
+    'Your inbox on Monday morning',
+    'Reply-all chaos',
+    'The office fridge at 5pm on Friday',
+    'A team-building exercise going wrong',
+    'Someone on mute who doesn\'t know it',
+    'The world\'s most passive-aggressive sticky note',
+    'An extremely long lunch break',
+    'A laptop running out of battery mid-presentation',
+    'Pretending to work when the boss walks past',
+    'A motivational poster nobody believes',
+    'The coffee machine on its last legs',
+    'A spreadsheet having an emotional breakdown',
+    'A deadline approaching at full speed',
+    'The IT department\'s favourite solution',
+    'A video call where everyone\'s camera is off',
+    'The office chair everyone fights over',
+    'A fire drill on a freezing day',
+    // ---------- Animals ----------
+    'A cat who has just knocked something off a table',
+    'A dog that thinks it\'s a lapdog (it\'s not)',
+    'A pigeon filing a complaint',
+    'A penguin on its first day at work',
+    'A seagull stealing someone\'s chips',
+    'A goldfish with a big secret',
+    'A tortoise in a hurry',
+    'A very smug llama',
+    'A squirrel planning a heist',
+    'An octopus trying to get dressed',
+    'A sloth winning a race',
+    'A cow looking at the moon',
+    'A duck who\'s seen too much',
+    'A giraffe stuck in a lift',
+    'A hamster on an extreme workout',
+    'A crab doing its taxes',
+    'A snail with a speeding ticket',
+    'A bear who loves honey a bit too much',
+    'A shark who\'s afraid of the water',
+    'Two cats pretending they don\'t know each other',
+    // ---------- Everyday life ----------
+    'Stepping on a Lego brick',
+    'The last slice of pizza',
+    'A sock that has lost its partner',
+    'Trying to fold a fitted sheet',
+    'A supermarket trolley with a mind of its own',
+    'Forgetting why you walked into a room',
+    'A toddler who refuses to wear shoes',
+    'Assembling flat-pack furniture',
+    'The one wobbly table at the café',
+    'Being stuck behind a slow walker',
+    'A self-checkout having a meltdown',
+    'A barbecue that\'s mostly smoke',
+    'Trying to take a nice family photo',
+    'Getting tangled in headphone wires',
+    'A dentist who loves their job a bit too much',
+    'The moment you realise you\'re locked out',
+    'Your phone on 1% battery',
+    'A haircut that went wrong',
+    'Running for a bus that just left',
+    'A houseplant thriving out of spite',
+    'Cooking dinner by setting off the smoke alarm',
+    'A sandwich with too many fillings',
+    'An umbrella turning inside out',
+    'The neighbour\'s very loud renovation',
+    'A shopping bag that just split',
+    // ---------- Silly hypotheticals ----------
+    'A superhero whose only power is parallel parking',
+    'A robot learning to dance',
+    'A ghost who is scared of people',
+    'An alien trying a pie for the first time',
+    'A pirate who gets seasick',
+    'A vampire at the dentist',
+    'A wizard whose spells only make toast',
+    'A dragon working as a barista',
+    'A knight afraid of horses',
+    'A snowman on holiday in summer',
+    'A zombie on a diet',
+    'A mermaid at the swimming pool',
+    'Santa on his day off',
+    'A tooth fairy short on change',
+    'The Easter Bunny running late',
+    'A unicorn at the hairdresser',
+    'A time traveller confused by a smartphone',
+    'A caveman discovering coffee',
+    'A haunted toaster',
+    'A chicken crossing the road (and why)',
+    // ---------- People and feelings ----------
+    'The face you make when someone spoils a TV show',
+    'Your mum discovering emojis',
+    'A dad telling his favourite joke',
+    'The confidence of a toddler in a superhero cape',
+    'Someone pretending they understood the instructions',
+    'A grandparent on a video call',
+    'The world\'s most dramatic sneeze',
+    'Monday morning as a person',
+    'Friday afternoon as a person',
+    'Someone who just stubbed their toe',
+    'Winning an argument in the shower',
+    'Trying not to laugh at a funeral... for a goldfish',
+    'The moment you send a text to the wrong person',
+    'A very proud gardener with one tomato',
+    'Someone who\'s just been told they have spinach in their teeth',
+    'Pretending to like a present',
+    'A personal trainer who loves cake',
+    'An influencer photographing their breakfast',
+    'The calm before a toddler\'s tantrum',
+    'A chef tasting their own cooking',
+    // ---------- Places and things ----------
+    'A tiny house for a very big person',
+    'A beach on a really windy day',
+    'A haunted house that\'s actually quite nice',
+    'A library with a very strict librarian',
+    'A gym full of people taking selfies',
+    'The world\'s smallest holiday',
+    'A camping trip in the rain',
+    'A theme park ride that\'s far too scary',
+    'A very fancy restaurant with tiny portions',
+    'An airport at 4am',
+  ];
+
+  // The final: everyone draws this one prompt. Big, open, and fun to compare side by side.
+  const FINAL_PROMPTS = [
+    'A self-portrait (be honest)',
+    'Your dream holiday',
+    'The person on your left as a superhero',
+    'What you\'ll look like in 40 years',
+    'The best invention that doesn\'t exist yet',
+    'Your boss as an animal',
+    'The worst possible pet',
+    'Your perfect sandwich',
+    'What your house looks like right now',
+    'The office in 100 years',
+    'A monster under the bed (who\'s actually nice)',
+    'Your spirit animal on a Monday',
+    'The best way to spend a Sunday',
+    'A new national flag for your town',
+    'The most dramatic thing that happened this week',
+    'Your favourite meal, drawn from memory',
+    'A portrait of the host',
+    'What your phone would look like as a person',
+    'The best dance move ever invented',
+    'A new mascot for this office',
+  ];
+
+  // Fisher-Yates shuffle of 0..n-1 with an injectable random source (tests use a seeded one).
+  function shuffledIndexes(n, random = Math.random) {
+    const out = [...Array(n).keys()];
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  }
+
+  return { IDEAS, FINAL_PROMPTS, shuffledIndexes };
+});

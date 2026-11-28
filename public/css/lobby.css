@@ -1,4 +1,4 @@
-/* Decimates: the lobby (player slots, crowd, room code). */
+/* Approximates: the lobby (player slots, crowd, room code). */
 .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
 .slot {
   border-radius: 14px; padding: 10px 4px; min-height: 112px; position: relative;
@@ -14,7 +14,7 @@
 .slot .avatar { display: grid; place-items: center; height: 46px; }
 .slot .avatar .av { width: 40px; height: 40px; }
 .slot .slot-name { font-weight: 800; font-size: 14px; line-height: 1.15; text-align: center; padding: 0 4px; overflow-wrap: anywhere; }
-.slot .slot-tag { font-size: 11px; color: var(--gold); font-weight: 800; min-height: 14px; }
+.slot .slot-tag { font-size: 11px; color: var(--red); font-weight: 800; min-height: 14px; }
 @keyframes slot-in { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes pop-in { from { transform: scale(0.85); opacity: 0; } to { transform: none; opacity: 1; } }
 .crowd { font-size: 14px; color: var(--muted); margin: -4px 0 8px; }
@@ -40,5 +40,5 @@
 
 /* Your own tile: click it to change your name */
 #lobby-card .slot.editable { cursor: pointer; }
-#lobby-card .slot.editable:hover { filter: brightness(1.15); }
+#lobby-card .slot.editable:hover { filter: brightness(0.96); }
 #lobby-card .slot.editable .slot-tag::after { content: ' · Edit'; color: var(--muted); }

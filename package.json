@@ -1,7 +1,7 @@
 {
-  "name": "decimates",
+  "name": "approximates",
   "version": "1.0.0",
-  "description": "Party joke-writing game for 3-8 mates plus a voting crowd: answer prompts, go head to head on lit dynamite, and the winning joke explodes. Peer-to-peer, runs on GitHub Pages",
+  "description": "Party drawing game for 3-8 mates plus a voting crowd: write prompts for each other, draw them, go head to head, and the loser gets crumpled up. Peer-to-peer, runs on GitHub Pages",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

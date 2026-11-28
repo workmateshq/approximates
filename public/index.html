@@ -3,29 +3,29 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Decimates</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%A7%A8%3C/text%3E%3C/svg%3E">
+  <title>Approximates</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%9C%8F%EF%B8%8F%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Schoolbell&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/base.css?v=__BUILD__">
   <link rel="stylesheet" href="css/lobby.css?v=__BUILD__">
   <link rel="stylesheet" href="css/game.css?v=__BUILD__">
+  <link rel="stylesheet" href="css/draw.css?v=__BUILD__">
   <link rel="stylesheet" href="css/matchup.css?v=__BUILD__">
   <link rel="stylesheet" href="css/overlays.css?v=__BUILD__">
 </head>
 <body>
-  <div class="hypno" aria-hidden="true"><svg viewBox="-1700 -1700 3400 3400"><path id="hypno-path" fill="none" stroke="currentColor"/></svg></div>
   <header>
-    <h1 id="logo"><img class="logo-img" src="img/logo.svg" alt="Decimates" width="148" height="39"></h1>
-    <p class="subtitle">Write the funniest answer. Win the vote. Blow up the competition.</p>
+    <h1 id="logo"><span class="logo-word">Appro<span class="logo-x">x</span>imates</span><span class="logo-approx" aria-hidden="true">≈</span></h1>
+    <p class="subtitle">Write it. Draw it. Close enough wins.</p>
   </header>
 
   <div class="overlay" id="name-overlay">
     <form class="card name-card" id="name-form">
-      <p class="kicker" id="name-kicker">Welcome to Decimates</p>
+      <p class="kicker" id="name-kicker">Welcome to Approximates</p>
       <p class="big-title">Your name</p>
-      <input type="text" id="name-modal-input" maxlength="16" placeholder="Captain Kaboom" autocomplete="nickname" autocapitalize="words" spellcheck="false" aria-label="Your name">
+      <input type="text" id="name-modal-input" maxlength="16" placeholder="Pablo Pencilso" autocomplete="nickname" autocapitalize="words" spellcheck="false" aria-label="Your name">
       <button class="btn" type="submit" id="name-submit">Let's go</button>
     </form>
   </div>
@@ -44,13 +44,13 @@
     <p class="hint" id="connecting-hint" style="display:none;">Connecting...</p>
 
     <div id="room-view" style="display:none;">
-      <p class="rules-line">Practise solo or play with up to 8 mates. Write jokes, go head to head, and the room votes. The winning joke <b>goes off</b>.</p>
+      <p class="rules-line">Play with 3 to 8 mates. Write something to draw, draw your mates' ideas in 90 seconds, and the room votes for the <b>closest enough</b>.</p>
       <button class="btn" id="start-btn">Start game</button>
       <button class="btn yellow" id="rejoin-btn" style="display:none;">Back to the show</button>
       <p class="wait-msg" id="wait-msg"></p>
       <button class="btn ghost link-only" id="home-btn">Create or join a new room</button>
       <p class="hint" id="reconnect-hint" style="display:none;"></p>
-      <!-- Room code details are hidden for link rooms like /decimates/mate -->
+      <!-- Room code details are hidden for link rooms like /approximates/mate -->
       <div class="room-details">
         <div class="room-label">Room code</div>
         <div class="room-display" id="room-code-txt">----</div>
@@ -65,7 +65,7 @@
 
     <p class="error" id="error-msg" role="alert"></p>
   </div>
-  <p class="credits" id="credits">Avatars: <a href="https://www.dicebear.com/styles/initial-face/" target="_blank" rel="noopener">Initial Face</a> by <a href="https://www.dicebear.com" target="_blank" rel="noopener">DiceBear</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a>. Comics: Buck Ryan, public domain.</p>
+  <p class="credits" id="credits">Avatars: <a href="https://www.dicebear.com/styles/initial-face/" target="_blank" rel="noopener">Initial Face</a> by <a href="https://www.dicebear.com" target="_blank" rel="noopener">DiceBear</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a>.</p>
 
   <div id="game-view">
     <div class="hud">
@@ -78,52 +78,86 @@
       </div>
     </div>
 
-    <!-- Writing: your prompts, a box each, a stock joke button each -->
-    <div class="write-view" id="write-view" hidden>
-      <div class="write-head">
-        <div class="write-round" id="write-round"></div>
-        <div class="write-clock" id="write-clock" aria-live="off">90</div>
+    <!-- Writing: one prompt for two other players to draw -->
+    <div class="phase-view prompt-view" id="prompt-view" hidden>
+      <div class="phase-head">
+        <div class="phase-round" id="prompt-round"></div>
+        <div class="phase-clock" id="prompt-clock" aria-live="off">40</div>
       </div>
-      <div class="card write-card" id="write-form">
-        <div id="write-prompts"></div>
-        <button class="btn" id="write-done">Light the fuse</button>
-        <button class="btn ghost" id="write-edit" hidden>Edit my jokes</button>
-        <p class="write-status" id="write-status"></p>
+      <div class="card sheet prompt-card" id="prompt-card">
+        <p class="kicker">Write something to draw</p>
+        <label class="prompt-label" for="prompt-input">Two of your mates will have to draw...</label>
+        <input type="text" id="prompt-input" maxlength="70" placeholder="A shark doing its taxes" autocomplete="off" spellcheck="true">
+        <div class="prompt-actions">
+          <button class="btn ghost" type="button" id="prompt-idea">Give me an idea</button>
+          <button class="btn" type="button" id="prompt-done">Done</button>
+        </div>
       </div>
-      <div class="card write-watch" id="write-watch" hidden>
-        <p class="kicker" id="watch-kicker">Writing time</p>
+      <div class="card sheet watch-card" id="prompt-watch" hidden>
+        <p class="kicker">Writing time</p>
         <p class="big-title">The players are writing...</p>
-        <p class="hint">Get ready to vote for the funniest.</p>
       </div>
-      <div class="writers" id="writers"></div>
+      <p class="phase-help" id="prompt-help"></p>
+      <div class="ready-row" id="prompt-ready"></div>
     </div>
 
-    <!-- A matchup: the prompt, the answers on dynamite, votes, then the winner explodes -->
-    <div class="matchup-view" id="matchup-view" hidden>
-      <div class="mu-count" id="mu-count"></div>
-      <div class="mu-prompt" id="mu-prompt">
-        <p class="mu-prompt-text" id="mu-prompt-text"></p>
-        <figure class="mu-comic" id="mu-comic" hidden>
-          <img id="mu-comic-img" alt="A Buck Ryan comic strip to caption">
-          <figcaption id="mu-comic-note"></figcaption>
-        </figure>
+    <!-- Drawing: one prompt at a time, 90 seconds each -->
+    <div class="phase-view draw-view" id="draw-view" hidden>
+      <div class="phase-head">
+        <div class="phase-round" id="draw-round"></div>
+        <div class="phase-clock" id="draw-clock" aria-live="off">90</div>
       </div>
-      <div class="mu-answers" id="mu-answers"></div>
+      <div class="draw-card" id="draw-card">
+        <p class="draw-prompt"><span class="draw-kicker">Draw</span> <span id="draw-prompt-text"></span></p>
+        <div class="draw-paper"><canvas id="draw-canvas" aria-label="Drawing pad"></canvas></div>
+        <div class="draw-tools">
+          <div class="draw-colours" id="draw-colours" role="group" aria-label="Colours"></div>
+          <div class="draw-sizes" id="draw-sizes" role="group" aria-label="Pen sizes"></div>
+          <button class="btn" type="button" id="draw-done">I'm done</button>
+        </div>
+      </div>
+      <div class="card sheet watch-card" id="draw-watch" hidden>
+        <p class="kicker">Drawing time</p>
+        <p class="big-title">The artists are drawing...</p>
+      </div>
+      <p class="phase-help" id="draw-help"></p>
+      <div class="ready-row" id="draw-ready"></div>
+    </div>
+
+    <div class="overlay between-overlay" id="between-overlay">
+      <div class="card sheet between-card">
+        <p class="big-title">Next one!</p>
+        <p class="hint" id="between-text"></p>
+      </div>
+    </div>
+
+    <!-- A matchup: the prompt, two drawings (or everyone's in the final), votes, then the loser is screwed up -->
+    <div class="matchup-view" id="matchup-view" hidden>
+      <div class="mu-head">
+        <div class="mu-count" id="mu-count"></div>
+        <p class="mu-title" id="mu-title"></p>
+        <div class="mu-corner">
+          <div class="phase-clock mu-clock" id="mu-clock" aria-live="off"></div>
+          <button type="button" class="next-btn" id="next-btn" hidden><span id="next-label">Continue</span> <span class="next-secs" id="next-secs"></span></button>
+        </div>
+      </div>
+      <div class="mu-prompt" id="mu-prompt">
+        <p class="mu-by" id="mu-by"></p>
+        <p class="mu-prompt-text" id="mu-prompt-text"></p>
+      </div>
+      <div class="mu-drawings" id="mu-drawings"></div>
+      <div class="mu-banner" id="mu-banner" hidden></div>
       <div class="mu-footer">
         <p class="mu-help" id="mu-help"></p>
         <button class="btn" id="mu-cast" hidden>Cast my votes</button>
-        <div class="mu-timer" aria-hidden="true"><i id="mu-timer-bar"></i></div>
-        <p class="mu-voted" id="mu-voted"></p>
       </div>
     </div>
 
-    <div class="fx" id="fx" aria-hidden="true"></div>
-    <div class="flyer" id="flyer" aria-live="polite"></div>
 
     <div class="overlay intro-overlay" id="intro-overlay">
       <div class="card intro-card">
         <p class="kicker" id="intro-kicker">How to play</p>
-        <p class="big-title" id="intro-title">Decimates</p>
+        <p class="big-title" id="intro-title">Approximates</p>
         <ul class="intro-rules" id="intro-rules"></ul>
         <p class="intro-cta" id="intro-cta"></p>
         <div class="intro-bar" aria-hidden="true"><i id="intro-progress"></i></div>
@@ -160,12 +194,14 @@
 
   <div id="confetti"></div>
   <pre id="debug-info" hidden></pre>
+  <p class="sr-only" id="live" aria-live="polite"></p>
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="js/config.js?v=__BUILD__"></script>
-  <script src="js/prompts.js?v=__BUILD__"></script>
+  <script src="js/ideas.js?v=__BUILD__"></script>
   <script src="js/engine.js?v=__BUILD__"></script>
   <script src="js/net.js?v=__BUILD__"></script>
+  <script src="js/draw.js?v=__BUILD__"></script>
   <script src="js/client.js?v=__BUILD__"></script>
 </body>
 </html>

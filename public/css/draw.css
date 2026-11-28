@@ -1,0 +1,42 @@
+/* Approximates: the drawing pad. A sheet of white paper, a row of felt tips, three nib sizes and a rubber. */
+.draw-view { max-width: 980px; }
+.draw-card { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.draw-prompt { font-family: var(--hand); font-size: clamp(28px, 4.4vw, 42px); line-height: 1.1; text-align: center; color: var(--blue); max-width: 760px; }
+.draw-kicker { font-family: var(--ui); font-weight: 900; font-size: 0.5em; vertical-align: 0.35em; color: #fff; background: var(--red); border-radius: 8px; padding: 3px 9px; letter-spacing: 0.02em; }
+.draw-paper {
+  /* 4:3, as big as fits under the HUD with the tools below */
+  width: min(100%, 820px, calc((100vh / 0.9 - 330px) * 4 / 3)); min-width: 280px; aspect-ratio: 4 / 3;
+  background: #fff; border-radius: 6px; box-shadow: var(--shadow); position: relative; overflow: hidden;
+}
+#draw-canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+.draw-view.finished .draw-paper { filter: saturate(0.8); }
+.draw-view.finished #draw-canvas { cursor: default; }
+.draw-view.finished .draw-paper::after {
+  content: 'Done!'; position: absolute; right: 18px; top: 14px; font-family: var(--hand); font-size: 34px; color: var(--red);
+  transform: rotate(-8deg); padding: 0 12px; border-radius: 10px; box-shadow: inset 0 0 0 3px var(--red);
+}
+.draw-tools { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; justify-content: center; }
+.draw-colours, .draw-sizes { display: flex; gap: 8px; align-items: center; padding: 7px 10px; background: #fff; border-radius: 999px; box-shadow: 0 2px 10px rgba(31, 42, 68, 0.1); }
+.swatch, .size {
+  width: 36px; height: 36px; border-radius: 50%; border: 0; cursor: pointer; padding: 0; display: grid; place-items: center;
+  transition: transform 0.12s var(--ease), box-shadow 0.12s;
+}
+.swatch { background: var(--c); box-shadow: inset 0 0 0 1px rgba(31, 42, 68, 0.15); }
+.swatch:hover, .size:hover { transform: scale(1.1); }
+.swatch.on { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ink); transform: scale(1.06); }
+/* The rubber: pink, angled */
+.swatch.eraser { background: linear-gradient(135deg, #f6a5b8 0 55%, #8fb4e6 55%); border-radius: 9px; transform: rotate(-20deg) scale(0.9); width: 30px; }
+.swatch.eraser.on { transform: rotate(-20deg) scale(1); }
+.size { background: transparent; }
+.size i { display: block; border-radius: 50%; background: var(--ink); }
+.size.on { background: rgba(31, 42, 68, 0.1); }
+.swatch:focus-visible, .size:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+#draw-done { width: auto; margin: 0; padding: 12px 26px; }
+.draw-view.finished .draw-tools .swatch, .draw-view.finished .draw-tools .size { pointer-events: none; opacity: 0.45; }
+
+@media (max-width: 640px) {
+  .draw-paper { width: 100%; min-width: 0; }
+  .draw-tools { gap: 8px; }
+  .swatch, .size { width: 32px; height: 32px; }
+  #draw-done { width: 100%; }
+}

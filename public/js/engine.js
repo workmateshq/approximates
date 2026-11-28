@@ -1,50 +1,58 @@
-// Authoritative Decimates room logic: a head-to-head joke-writing party game.
+// Authoritative Approximates room logic: a head-to-head drawing party game.
 //
-// Rounds 1 and 2: the host deals prompts in a ring, so every prompt goes to exactly 2 players and every
-// player answers exactly 2 prompts. Everyone writes at once (90 seconds), then each prompt is a matchup:
-// the prompt, then the two (anonymous) answers, then everyone except the two authors votes for their
-// favourite, then the reveal (authors, the vote split, points; the winner's dynamite explodes).
-// Round 3 (the final): everyone answers the same prompt and votes for up to 3 favourites. About 1 game in 3
-// the final is "Caption this comic" with a public domain Buck Ryan strip.
-// Points = votes received x 100 x round; a clean sweep (every vote) earns a bonus. After rounds 1 and 2
-// a scoreboard waits for players to opt in to the next round. Like Rapmates, a room can play with 1 to 8:
-// when nobody else can vote on a matchup it's a practice reveal (every answer goes off, no points).
+// Rounds 1 and 2: everyone writes a prompt for someone else to draw (PROMPT, 40 s). Each prompt goes to two
+// players who didn't write it (a ring deal: everyone draws two prompts, against a different opponent each
+// time). Then two drawing sessions, one prompt each (DRAW, 90 s each). Then each prompt is a matchup: the
+// prompt (credited to its writer), the two drawings replayed stroke by stroke, everyone except the two artists
+// votes (the writer and the crowd too), then the reveal (artists, the vote split, points; the loser gets
+// crumpled up), then discussion time until Continue.
+// Round 3 (the final): everyone draws the same prompt (one session), all the drawings go up together, and
+// everyone picks up to 3 favourites (not their own).
+// Points = votes received x 100 x round; a clean sweep (every vote) earns a bonus, and a prompt's writer earns
+// a bonus when its matchup is close. After rounds 1 and 2 a scoreboard waits for players to opt in.
 //
-// Runs in the host's browser (window.DecimatesEngine) and in Node for tests (require). It knows nothing
-// about networking: the caller supplies broadcast(event, data) and send(playerId, event, data). Every
-// deadline is on the host's clock (now()).
+// Runs in the host's browser (window.ApproximatesEngine) and in Node for tests (require). It knows nothing
+// about networking: the caller supplies broadcast(event, data) and send(playerId, event, data). Every deadline
+// is on the host's clock (now()).
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./prompts.js'));
-  else root.DecimatesEngine = factory(root.DecimatesPrompts);
-})(typeof self !== 'undefined' ? self : this, (Prompts) => {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./ideas.js'));
+  else root.ApproximatesEngine = factory(root.ApproximatesIdeas);
+})(typeof self !== 'undefined' ? self : this, (Ideas) => {
   const TICK_RATE = 10; // phase checks per second
   const MAX_PLAYERS = 8;
-  const MIN_PLAYERS = 1; // practise alone, or play with mates (votes need someone who didn't write it)
+  const MIN_PLAYERS = 3; // two artists and someone to vote
   const ROUNDS = 3; // round 3 is the final
-  const PROMPTS_PER_PLAYER = 2;
-  const WRITE_SECONDS = 90;
-  const WRITE_GRACE_MS = 1000; // drafts sent as a player's clock hits 0 still count
-  const ANSWER_MAX = 80; // characters per answer
-  const NO_ANSWER = '(no answer)';
-  const SHOW_MS = 9500; // the prompt, then answer A, OR, answer B, and a few seconds to read them before the vote
+  const PROMPT_SECONDS = 40; // write a prompt for someone else
+  const DRAW_SECONDS = 90; // per drawing
+  const GRACE_MS = 2000; // after a clock hits 0: drawings (and prompts) sent at the buzzer still count
+  const NEXT_DRAWING_MS = 2500; // the "Next one!" card between the two drawings
+  const PROMPT_MAX = 70; // characters in a prompt
+  const SHOW_MS = 13000; // the prompt, drawing A replayed, OR, drawing B replayed, then a moment before the vote
+  const FINAL_SHOW_MS = 9000; // the final: everyone's drawings replay together
   const VOTE_SECONDS = 15;
   const FINAL_VOTE_SECONDS = 30;
-  const FINAL_PICKS = 3; // votes each in the final
+  const FINAL_PICKS = 3;
   const VOTES_IN_MS = 1500; // after the last vote lands, a beat so everyone sees it before the reveal
-  const WINNER_VOS = 4; // sound/winner-vo-01..04.mp3, rotated by the host game by game (01, 02, 03, 04, 01...)
-  const REVEAL_MS = 8000; // authors, the vote split and the explosion
-  const SWEEP_REVEAL_MS = 10000; // a little longer for a clean sweep
+  const REVEAL_MS = 20000; // artists, the split, the crumple, then time to talk it over (Continue moves on)
   const POINTS_PER_VOTE = 100; // x the round number
   const CLEAN_SWEEP_BONUS = 250;
-  const STINGERS = 8; // end-of-matchup announcer lines, cycled (the host picks, so everyone hears the same one)
+  const WRITER_BONUS = 100; // x the round number, when both drawings got votes and it was within 1
   const STANDINGS_MS = 5000; // the final scoreboard, before the podium
   const NEXT_ROUND_SECONDS = 30; // between rounds: players press "Play next round"; whoever has by then plays on
-  const INTRO_MS = 30000; // the how-to-play screen (the 29 s voiceover, sound/intro-vo.mp3); the host can skip it
-  const FINAL_INTRO_MS = 16500; // before the final: what's different (the 15.5 s voiceover, sound/final-round-vo.mp3)
+  const INTRO_MS = 25000; // how to play (the host can skip it)
+  const FINAL_INTRO_MS = 9000; // before the final: what's different
+  const WINNER_VOS = 4;
   const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I/O to avoid confusion with 1/0
-  // Cartoon paint-box colours, one per seat.
   const PLAYER_COLORS = ['#E8432E', '#2E7DD7', '#F5B400', '#3BA55C', '#9B59D0', '#EE7A1F', '#E64E9B', '#1FA9A0'];
   const NAME_MAX = 16; // characters in a player's name
+
+  // Drawings: strokes on an 800 x 600 page, each [colour, size, x0, y0, x1, y1, ...] in whole pixels.
+  const CANVAS_W = 800;
+  const CANVAS_H = 600;
+  const PALETTE = ['#1c1b19', '#d6332a', '#2b5fb4', '#2f8f4e', '#f2b82e', '#8a8580', '#ffffff']; // the last one is the eraser
+  const SIZES = [4, 10, 24];
+  const MAX_STROKES = 800;
+  const MAX_POINTS = 8000; // points across a whole drawing
 
   const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
   const cleanText = (text, max) => {
@@ -52,10 +60,31 @@
     const clean = text.replace(CONTROL_CHARS, ' ').replace(/\s+/g, ' ').trim();
     return Array.from(clean).slice(0, max).join('').trim();
   };
-  // A name as typed: no control characters, spaces collapsed, at most NAME_MAX characters.
   const sanitizeName = (name) => cleanText(name, NAME_MAX);
-  // An answer as typed: the same, at most ANSWER_MAX characters.
-  const sanitizeAnswer = (text) => cleanText(text, ANSWER_MAX);
+  const sanitizePrompt = (text) => cleanText(text, PROMPT_MAX);
+
+  // A drawing from a player: kept to the page, the palette and the size limits (anything else is dropped).
+  function sanitizeDrawing(strokes) {
+    if (!Array.isArray(strokes)) return [];
+    const out = [];
+    let points = 0;
+    for (const s of strokes) {
+      if (out.length >= MAX_STROKES || points >= MAX_POINTS) break;
+      if (!Array.isArray(s) || s.length < 4 || s.length % 2) continue;
+      const [c, z] = s;
+      if (!Number.isInteger(c) || c < 0 || c >= PALETTE.length || !Number.isInteger(z) || z < 0 || z >= SIZES.length) continue;
+      const clean = [c, z];
+      for (let i = 2; i + 1 < s.length && points < MAX_POINTS; i += 2) {
+        const x = Math.round(Number(s[i]));
+        const y = Math.round(Number(s[i + 1]));
+        if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+        clean.push(Math.max(0, Math.min(CANVAS_W, x)), Math.max(0, Math.min(CANVAS_H, y)));
+        points += 1;
+      }
+      if (clean.length >= 4) out.push(clean);
+    }
+    return out;
+  }
 
   const randInt = (n, random = Math.random) => Math.floor(random() * n);
 
@@ -68,19 +97,21 @@
     throw new Error('Unable to allocate a unique room code');
   }
 
-  // The ring deal: with N players and N prompts, player i gets prompts i and i+1 (mod N), so every prompt
-  // has 2 authors and every player 2 prompts (alone: 2 prompts of your own). Returns { [playerId]: [promptIndex, promptIndex] }.
+  // The deal: player i (of N) writes prompt i, and draws prompt i+1 first and prompt i+2 second (mod N). So
+  // nobody draws their own prompt, every prompt has two artists, and your two opponents are different people.
+  // With fewer than 3 players (testing) everyone draws just the next prompt along. Returns
+  // { [playerId]: [promptIndex, ...] } in drawing order.
   function ringDeal(playerIds) {
     const n = playerIds.length;
     const deal = {};
     playerIds.forEach((id, i) => {
-      deal[id] = n === 1 ? [0, 1] : [i, (i + 1) % n];
+      deal[id] = n >= 3 ? [(i + 1) % n, (i + 2) % n] : [(i + 1) % n];
     });
     return deal;
   }
 
-  // Points for one matchup. answers: [{ votes: n }]. Returns per-answer points, the winners (indexes; ties
-  // share) and whether it was a clean sweep (a single winner with every vote, against at least 1 rival).
+  // Points for one matchup. Returns per-drawing points, the winners (indexes; ties share) and whether it was a
+  // clean sweep (a single winner with every vote, against at least 1 rival).
   function scoreMatchup(voteCounts, round, { sweepable = true } = {}) {
     const total = voteCounts.reduce((a, b) => a + b, 0);
     const points = voteCounts.map((v) => v * POINTS_PER_VOTE * round);
@@ -92,7 +123,9 @@
     return { points, winners, cleanSweep };
   }
 
-  // Most points across the game; everyone tied on a top score above 0 wins.
+  // The writer's bonus: a close fight (both drawings got votes, within one of each other).
+  const isClose = (voteCounts) => voteCounts.length === 2 && voteCounts.every((v) => v > 0) && Math.abs(voteCounts[0] - voteCounts[1]) <= 1;
+
   function standingsOf(totals) {
     const standings = totals.slice().sort((a, b) => b.total - a.total || a.number - b.number);
     const top = standings.length ? standings[0].total : 0;
@@ -104,7 +137,7 @@
     /**
      * @param {string} code room code
      * @param {object} hooks broadcast(event, data), send(playerId, event, data), optional
-     *   setInterval/clearInterval, random (dealing), now() (the host clock, ms), maxPlayers, introMs
+     *   setInterval/clearInterval, random, now() (the host clock, ms), maxPlayers, introMs
      */
     constructor(code, hooks) {
       this.code = code;
@@ -114,39 +147,47 @@
       this.clearInterval = hooks.clearInterval || ((id) => clearInterval(id));
       this.random = hooks.random || Math.random;
       this.now = hooks.now || (() => Date.now());
-      this.introMs = hooks.introMs; // both intro screens' length (tests use 0 to skip them); default INTRO_MS / FINAL_INTRO_MS
+      this.introMs = hooks.introMs; // both intro screens' length (tests use 0 to skip them)
       this.maxPlayers = Math.min(MAX_PLAYERS, hooks.maxPlayers || MAX_PLAYERS);
       this.hostId = null;
       this.members = new Map(); // id -> { id, role: 'player'|'crowd', number, name, color, seq }
       this.seq = 0;
       this.started = false;
       this.loop = null;
-      this.game = 0; // games played in this room
-      this.phase = null; // 'intro' | 'write' | 'matchup' | 'standings' | 'results' | null
-      this.order = []; // player ids in this game, P1 first
+      this.game = 0;
+      this.phase = null; // 'intro' | 'prompt' | 'draw' | 'matchup' | 'standings' | 'results' | null
+      this.order = [];
       this.round = 0;
-      this.deck = [];
-      this.used = new Set(); // prompt indexes used this game
-      this.entries = new Map(); // write phase: id -> { prompts: [promptIndex], answers: { promptIndex: text }, done }
-      this.writeMs = WRITE_SECONDS * 1000;
-      this.writeEndsAt = 0;
-      this.matchups = []; // this round's matchups
-      this.mu = -1; // current matchup index
+      this.ideaDeck = [];
+      this.finalDeck = [];
+      this.prompts = []; // this round: [{ text, writer: id|null, auto }]
+      this.written = new Map(); // prompt phase: id -> { text, done }
+      this.deal = {}; // id -> [promptIndex, ...] in drawing order
+      this.drawStep = 0; // 1 or 2
+      this.drawSteps = 0;
+      this.drawings = new Map(); // `${promptIndex}:${artistId}` -> strokes
+      this.drawn = new Set(); // this drawing session: who's pressed Done
+      this.promptMs = PROMPT_SECONDS * 1000;
+      this.drawMs = DRAW_SECONDS * 1000;
+      this.endsAt = 0;
+      this.phaseMs = 0;
+      this.matchups = [];
+      this.mu = -1;
       this.step = null; // 'show' | 'vote' | 'reveal'
       this.stepEndsAt = 0;
-      this.totals = new Map(); // id -> { id, name, number, color, total }
+      this.ready = new Set(); // reveal: who's pressed Continue
+      this.totals = new Map();
       this.roundResults = [];
       this.nextReady = new Set();
       this.standingsEndsAt = 0;
-      this.stingerCount = 0;
       this.finalRound = true;
+      this.winnerVoCount = 0;
     }
 
     get size() {
       return this.members.size;
     }
 
-    // Players (with a P1-P8 slot), by number.
     get players() {
       return [...this.members.values()].filter((m) => m.role === 'player').sort((a, b) => a.number - b.number);
     }
@@ -155,7 +196,6 @@
       return [...this.members.values()].filter((m) => m.role === 'crowd').sort((a, b) => a.seq - b.seq);
     }
 
-    // Everyone picks their own name; a clash gets a number ("Zak 2"), and no name becomes "Player".
     pickName(preferredName, exceptId = null) {
       const used = new Set([...this.members.values()].filter((m) => m.id !== exceptId).map((m) => m.name.toLowerCase()));
       const base = sanitizeName(preferredName) || 'Player';
@@ -166,8 +206,6 @@
       }
     }
 
-    // Adds a member without messaging anyone; call announceJoin() after acknowledging the joiner.
-    // Before a game the first 8 get player slots; everyone else (and anyone arriving mid-game) joins the crowd.
     join(id, preferredName) {
       if (this.members.has(id)) return { ok: false, error: 'Already in this room.' };
       const players = this.players;
@@ -205,20 +243,25 @@
 
     // Someone left mid-game: don't wait for them.
     afterLeave() {
-      if (this.phase === 'write') {
-        if (this.allWritten()) this.beginMatchups();
+      if (this.phase === 'prompt') {
+        if (this.allWritten()) this.dealDrawings();
+        else this.broadcastPhase();
+      } else if (this.phase === 'draw') {
+        if (this.allDrawn()) this.afterDrawing();
         else this.broadcastPhase();
       } else if (this.phase === 'matchup' && this.step === 'vote') {
         if (this.allVoted()) this.votesIn();
         else this.broadcastPhase();
+      } else if (this.phase === 'matchup' && this.step === 'reveal') {
+        if (this.allReady()) this.beginMatchup(this.mu + 1);
+        else this.broadcastPhase();
       } else if (this.phase === 'standings' && this.round < ROUNDS) {
         const left = this.nextRoundPlayers();
-        if (left.length && left.every((id) => this.nextReady.has(id))) this.startNextRound();
+        if (left.length && left.every((pid) => this.nextReady.has(pid))) this.startNextRound();
         else this.broadcastPhase();
       }
     }
 
-    // Between games, free player slots go to whoever's waited longest in the crowd.
     fillSlots() {
       for (let number = 1; number <= this.maxPlayers; number++) {
         if (this.players.some((p) => p.number === number)) continue;
@@ -228,15 +271,14 @@
       }
     }
 
-    // Who takes over hosting: players in slot order, then the crowd in the order they arrived.
     nextHostId() {
       const next = this.players[0] || this.crowd[0];
       return next ? next.id : null;
     }
 
     // The host starts (or restarts) the game.
-    // options.writeSeconds: a shorter write timer (testing); options.intro === false skips the intro;
-    // options.minPlayers: fewer players for testing alone (?debug&min=1).
+    // options.promptSeconds / drawSeconds: shorter timers (testing); options.intro === false skips the intros;
+    // options.minPlayers: fewer players for testing alone; options.finalRound === false: no final.
     start(requesterId, options = {}) {
       if (this.started || requesterId !== this.hostId) return false;
       const min = Number.isFinite(options.minPlayers) ? Math.max(1, options.minPlayers) : MIN_PLAYERS;
@@ -245,21 +287,17 @@
       this.started = true;
       this.order = this.players.map((p) => p.id);
       this.round = 0;
-      this.deck = Prompts.shuffledIndexes(Prompts.PROMPTS.length, this.random);
-      this.used = new Set();
+      this.ideaDeck = [];
+      this.finalDeck = [];
       this.totals = new Map(this.players.map((m) => [m.id, { id: m.id, name: m.name, number: m.number, color: m.color, total: 0 }]));
       this.roundResults = [];
       this.finalRound = options.finalRound !== false;
-      // options.comicFinal: force (true) or rule out (false) the comic final; otherwise about 1 game in 3.
-      this.comicFinal = typeof options.comicFinal === 'boolean' ? options.comicFinal : this.random() < Prompts.COMIC_CHANCE;
-      const secs = Number.isFinite(options.writeSeconds) ? Math.max(5, Math.min(WRITE_SECONDS, options.writeSeconds)) : WRITE_SECONDS;
-      this.writeMs = secs * 1000;
+      const clamp = (v, lo, hi, d) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
+      this.promptMs = clamp(options.promptSeconds, 5, 120, PROMPT_SECONDS) * 1000;
+      this.drawMs = clamp(options.drawSeconds, 5, 180, DRAW_SECONDS) * 1000;
       this.introsOn = options.intro !== false;
-      if (this.introLength('rules') > 0) {
-        this.beginIntro('rules', false);
-      } else {
-        this.beginWrite(false);
-      }
+      if (this.introLength('rules') > 0) this.beginIntro('rules', false);
+      else this.beginRound(false);
       this.broadcast('gameStarted', this.gamePayload());
       this.stopLoop();
       this.loop = this.setInterval(() => this.gameTick(), 1000 / TICK_RATE);
@@ -268,21 +306,23 @@
 
     /**
      * Input from anyone in the room:
-     *   { type: 'skipIntro' } the host skips the intro screen.
-     *   { type: 'answer', promptId, text } a player's answer so far (promptId: the prompt's index).
-     *   { type: 'done' } lock in your answers; { type: 'edit' } unlock them (while others are still writing).
-     *   { type: 'vote', matchup, choice: 'a'|'b' } vote in a head-to-head matchup (not your own).
-     *   { type: 'vote', matchup, choices: [answerIndex, ...] } the final: up to 3 answers (not your own).
+     *   { type: 'rename', name } change your name (any time).
+     *   { type: 'skipIntro' } the host skips an intro screen.
+     *   { type: 'prompt', round, text, done } your prompt so far (done: finished, or false to edit it again).
+     *   { type: 'drawing', round, step, strokes, done } your drawing so far (done: finished).
+     *   { type: 'vote', matchup, choice: 'a'|'b' } vote in a head-to-head (not your own).
+     *   { type: 'vote', matchup, choices: [index, ...] } the final: up to 3 drawings (not your own).
+     *   { type: 'next', matchup } Continue at a reveal: the host moves on at once; anyone else is marked ready.
      *   { type: 'nextRound', round } opt in to the next round from the scoreboard.
      */
     input(id, msg) {
       if (msg && msg.type === 'rename') return this.rename(id, msg.name);
       if (!msg || typeof msg !== 'object' || !this.started) return false;
       if (msg.type === 'skipIntro') return this.skipIntro(id);
-      if (msg.type === 'answer') return this.answer(id, msg.promptId, msg.text);
-      if (msg.type === 'done') return this.setDone(id, true);
-      if (msg.type === 'edit') return this.setDone(id, false);
+      if (msg.type === 'prompt') return this.writePrompt(id, msg);
+      if (msg.type === 'drawing') return this.draw(id, msg);
       if (msg.type === 'vote') return this.vote(id, msg);
+      if (msg.type === 'next') return this.next(id, msg);
       if (msg.type === 'nextRound') return this.readyNextRound(id, msg.round);
       return false;
     }
@@ -292,18 +332,17 @@
       return this.introMs ?? (kind === 'final' ? FINAL_INTRO_MS : INTRO_MS);
     }
 
-    // An intro screen: 'rules' (how to play, at the start) or 'final' (before the final round).
     beginIntro(kind, announce = true) {
       this.phase = 'intro';
       this.introKind = kind;
-      this.introStartedAt = this.now();
-      this.introEndsAt = this.introStartedAt + this.introLength(kind);
+      this.phaseMs = this.introLength(kind);
+      this.endsAt = this.now() + this.phaseMs;
       if (announce) this.broadcastPhase();
     }
 
     skipIntro(id) {
       if (this.phase !== 'intro' || id !== this.hostId) return false;
-      this.beginWrite();
+      this.beginRound();
       return true;
     }
 
@@ -313,88 +352,137 @@
       this.phase = null;
     }
 
-    // ---------- Writing ----------
-
     get isFinal() {
       return this.finalRound && this.round === ROUNDS;
     }
 
-    drawPrompt() {
-      if (!this.deck.length) this.deck = Prompts.shuffledIndexes(Prompts.PROMPTS.length, this.random).filter((i) => !this.used.has(i));
-      const i = this.deck.shift();
-      this.used.add(i);
-      return i;
+    // An idea from the deck (never the same twice in a game, until it runs out).
+    drawIdea() {
+      if (!this.ideaDeck.length) this.ideaDeck = Ideas.shuffledIndexes(Ideas.IDEAS.length, this.random);
+      return Ideas.IDEAS[this.ideaDeck.shift()];
     }
 
-    // A new round: fresh prompts dealt in a ring (or one shared prompt in the final) and the clock starts.
-    beginWrite(announce = true) {
-      const writers = this.order.filter((id) => this.members.has(id));
-      if (!writers.length) return this.endGame();
+    // ---------- A round ----------
+
+    beginRound(announce = true) {
+      this.order = this.order.filter((id) => this.members.has(id));
+      if (!this.order.length) return this.endGame();
       this.round += 1;
-      if (this.isFinal) {
-        // Comics come from a shuffled deck, so none repeats until every strip has had a go.
-        if (this.comicFinal && !(this.comicDeck && this.comicDeck.length)) this.comicDeck = Prompts.shuffledIndexes(Prompts.COMICS.length, this.random);
-        const p = this.comicFinal ? `comic:${this.comicDeck.shift()}` : this.drawPrompt();
-        this.entries = new Map(writers.map((id) => [id, { prompts: [p], answers: {}, done: false }]));
-      } else {
-        const prompts = Array.from({ length: Math.max(PROMPTS_PER_PLAYER, writers.length) }, () => this.drawPrompt());
-        const deal = ringDeal(writers);
-        this.entries = new Map(writers.map((id) => [id, { prompts: deal[id].map((k) => prompts[k]), answers: {}, done: false }]));
-      }
       this.matchups = [];
       this.mu = -1;
       this.step = null;
-      this.writeEndsAt = this.now() + this.writeMs;
-      this.phase = 'write';
+      this.drawings = new Map();
+      if (this.isFinal) {
+        // The final: everyone draws the same prompt, picked from the final deck.
+        if (!this.finalDeck.length) this.finalDeck = Ideas.shuffledIndexes(Ideas.FINAL_PROMPTS.length, this.random);
+        this.prompts = [{ text: Ideas.FINAL_PROMPTS[this.finalDeck.shift()], writer: null, auto: true }];
+        this.deal = Object.fromEntries(this.order.map((id) => [id, [0]]));
+        return this.beginDrawing(1, 1, announce);
+      }
+      this.written = new Map(this.order.map((id) => [id, { text: '', done: false }]));
+      this.phase = 'prompt';
+      this.phaseMs = this.promptMs;
+      this.endsAt = this.now() + this.promptMs;
       if (announce) this.broadcastPhase();
     }
 
-    answer(id, promptId, text) {
-      if (this.phase !== 'write') return false;
-      const e = this.entries.get(id);
-      if (!e || e.done || !e.prompts.includes(promptId)) return false;
-      e.answers[promptId] = sanitizeAnswer(text);
-      return true;
-    }
-
-    setDone(id, done) {
-      if (this.phase !== 'write') return false;
-      const e = this.entries.get(id);
-      if (!e || e.done === done) return false;
-      e.done = done;
-      if (done && this.allWritten()) this.beginMatchups();
-      else this.broadcastPhase();
+    writePrompt(id, msg) {
+      if (this.phase !== 'prompt') return false;
+      if (msg.round !== undefined && msg.round !== this.round) return false;
+      const w = this.written.get(id);
+      if (!w || !this.members.has(id)) return false;
+      if (typeof msg.text === 'string') w.text = sanitizePrompt(msg.text);
+      if (typeof msg.done === 'boolean' && msg.done !== w.done) {
+        w.done = msg.done;
+        if (this.allWritten()) return this.dealDrawings() || true;
+        this.broadcastPhase();
+      }
       return true;
     }
 
     allWritten() {
-      const here = [...this.entries.keys()].filter((id) => this.members.has(id));
-      return here.length > 0 && here.every((id) => this.entries.get(id).done);
+      const here = [...this.written.keys()].filter((id) => this.members.has(id));
+      return here.length > 0 && here.every((id) => this.written.get(id).done);
+    }
+
+    // Time's up (or everyone's done): blank prompts get an idea from the deck, then they're dealt for drawing.
+    dealDrawings() {
+      const writers = this.order.filter((id) => this.members.has(id));
+      if (!writers.length) return this.endGame();
+      this.order = writers;
+      this.prompts = writers.map((id) => {
+        const w = this.written.get(id);
+        return w && w.text ? { text: w.text, writer: id, auto: false } : { text: this.drawIdea(), writer: id, auto: true };
+      });
+      this.deal = ringDeal(writers);
+      const steps = Math.max(...Object.values(this.deal).map((d) => d.length));
+      this.beginDrawing(1, steps);
+      return true;
+    }
+
+    beginDrawing(step, steps, announce = true) {
+      this.phase = 'draw';
+      this.drawStep = step;
+      this.drawSteps = steps;
+      // Anyone with nothing to draw this session counts as done.
+      this.drawn = new Set(this.order.filter((id) => this.promptFor(id, step) === undefined));
+      this.phaseMs = this.drawMs;
+      this.endsAt = this.now() + this.drawMs;
+      if (announce) this.broadcastPhase();
+    }
+
+    // The prompt index a player draws in a session (undefined: nothing to draw this time).
+    promptFor(id, step) {
+      const d = this.deal[id];
+      return d ? d[step - 1] : undefined;
+    }
+
+    draw(id, msg) {
+      if (this.phase !== 'draw') return false;
+      if (msg.round !== undefined && msg.round !== this.round) return false;
+      if (msg.step !== undefined && msg.step !== this.drawStep) return false;
+      const p = this.promptFor(id, this.drawStep);
+      if (p === undefined || !this.members.has(id)) return false;
+      if (msg.strokes !== undefined) this.drawings.set(`${p}:${id}`, sanitizeDrawing(msg.strokes));
+      if (msg.done === true && !this.drawn.has(id)) {
+        this.drawn.add(id);
+        if (this.allDrawn()) this.afterDrawing();
+        else this.broadcastPhase();
+      }
+      return true;
+    }
+
+    allDrawn() {
+      return this.order.every((id) => !this.members.has(id) || this.drawn.has(id));
+    }
+
+    // A drawing session is over: the next one (after a short "Next one!" card), or the matchups.
+    afterDrawing() {
+      if (this.drawStep < this.drawSteps) {
+        this.phase = 'between';
+        this.phaseMs = NEXT_DRAWING_MS;
+        this.endsAt = this.now() + NEXT_DRAWING_MS;
+        this.broadcastPhase();
+        return;
+      }
+      this.beginMatchups();
     }
 
     // ---------- Matchups ----------
 
-    // Every prompt this round becomes a matchup, in deal order; answer order is shuffled so A isn't always
-    // the same seat. Missing answers become "(no answer)".
+    // Every prompt becomes a matchup, in a random order; the two drawings are shuffled so A isn't always the
+    // same seat. The final is one matchup with everyone's drawing.
     beginMatchups() {
-      const byPrompt = new Map();
-      this.entries.forEach((e, id) => {
-        e.prompts.forEach((p) => {
-          if (!byPrompt.has(p)) byPrompt.set(p, []);
-          byPrompt.get(p).push({ author: id, text: e.answers[p] || '' });
+      const order = Ideas.shuffledIndexes(this.prompts.length, this.random);
+      this.matchups = order.map((pi) => {
+        const artists = this.order.filter((id) => (this.deal[id] || []).includes(pi));
+        const drawings = Ideas.shuffledIndexes(artists.length, this.random).map((k) => {
+          const author = artists[k];
+          const strokes = this.drawings.get(`${pi}:${author}`) || [];
+          return { author, strokes, empty: !strokes.length, voters: [] };
         });
-      });
-      this.matchups = [...byPrompt.entries()].map(([prompt, answers]) => {
-        const shuffled = Prompts.shuffledIndexes(answers.length, this.random).map((i) => answers[i]);
-        return {
-          prompt,
-          final: this.isFinal,
-          answers: shuffled.map((a) => ({ author: a.author, text: a.text || NO_ANSWER, empty: !a.text, voters: [] })),
-          votes: new Map(), // voterId -> [answerIndex, ...]
-          result: null,
-          stinger: 0,
-        };
-      });
+        return { prompt: pi, final: this.isFinal, drawings, votes: new Map(), result: null };
+      }).filter((m) => m.drawings.length);
       this.phase = 'matchup';
       this.beginMatchup(0);
     }
@@ -403,37 +491,29 @@
       if (index >= this.matchups.length) return this.closeRound();
       this.mu = index;
       this.step = 'show';
-      this.stepEndsAt = this.now() + SHOW_MS;
+      this.ready = new Set();
+      this.stepEndsAt = this.now() + (this.matchup.final ? FINAL_SHOW_MS : SHOW_MS);
       this.broadcastPhase();
-    }
-
-    // A prompt as players see it: the prompt's index into PROMPTS, or "comic:N" for a comic to caption.
-    promptInfo(p) {
-      if (typeof p === 'string' && p.startsWith('comic:')) {
-        const file = Prompts.COMICS[Number(p.slice(6))] || Prompts.COMICS[0];
-        return { id: p, text: Prompts.COMIC_PROMPT, comic: `img/comics/${file}`, note: Prompts.COMIC_NOTE };
-      }
-      return { id: p, text: Prompts.PROMPTS[p], comic: null, note: null };
     }
 
     get matchup() {
       return this.matchups[this.mu] || null;
     }
 
-    // Who can vote on the current matchup: everyone here who didn't write one of its answers.
+    // Who can vote: everyone here who didn't draw one of its drawings (the writer and the crowd too). In the
+    // final you vote for anyone but yourself, so you need at least one drawing that isn't yours.
     eligibleVoters() {
       const m = this.matchup;
       if (!m) return [];
-      const authors = new Set(m.answers.map((a) => a.author));
-      // In the final you vote for anyone but yourself, so you need at least one answer that isn't yours.
-      return [...this.members.keys()].filter((id) => (m.final ? m.answers.some((a) => a.author !== id) : !authors.has(id)));
+      const artists = new Set(m.drawings.map((d) => d.author));
+      return [...this.members.keys()].filter((id) => (m.final ? m.drawings.some((d) => d.author !== id) : !artists.has(id)));
     }
 
     openVote() {
       const m = this.matchup;
       this.step = 'vote';
       this.stepEndsAt = this.now() + (m.final ? FINAL_VOTE_SECONDS : VOTE_SECONDS) * 1000;
-      if (!this.eligibleVoters().length) return this.reveal(); // nobody can vote: straight to the reveal
+      if (!this.eligibleVoters().length) return this.reveal();
       this.broadcastPhase();
     }
 
@@ -445,11 +525,11 @@
       let picks;
       if (m.final) {
         if (!Array.isArray(msg.choices)) return false;
-        picks = [...new Set(msg.choices.filter((i) => Number.isInteger(i) && i >= 0 && i < m.answers.length && m.answers[i].author !== id))];
+        picks = [...new Set(msg.choices.filter((i) => Number.isInteger(i) && i >= 0 && i < m.drawings.length && m.drawings[i].author !== id))];
         if (!picks.length || picks.length > FINAL_PICKS) return false;
       } else {
         const i = msg.choice === 'a' ? 0 : msg.choice === 'b' ? 1 : -1;
-        if (i < 0 || i >= m.answers.length) return false;
+        if (i < 0 || i >= m.drawings.length) return false;
         picks = [i];
       }
       m.votes.set(id, picks);
@@ -458,7 +538,6 @@
       return true;
     }
 
-    // Everyone's voted: the vote step ends shortly, so the last voter's badge is seen landing first.
     votesIn() {
       this.stepEndsAt = Math.min(this.stepEndsAt, this.now() + VOTES_IN_MS);
       this.broadcastPhase();
@@ -470,34 +549,57 @@
       return voters.length > 0 && voters.every((v) => m.votes.has(v));
     }
 
-    // Count the votes, score them and show who wrote what.
     reveal() {
       const m = this.matchup;
-      m.answers.forEach((a) => { a.voters = []; });
-      m.votes.forEach((picks, voter) => picks.forEach((i) => m.answers[i].voters.push(voter)));
-      const practice = !this.eligibleVoters().length && !m.votes.size;
-      const scored = scoreMatchup(m.answers.map((a) => a.voters.length), this.round, { sweepable: !m.final });
-      const { points, cleanSweep } = scored;
-      // Practice (nobody else could vote): every answer goes off, for no points.
-      const winners = practice ? m.answers.map((_, i) => i) : scored.winners;
-      m.result = { points, winners, cleanSweep, practice };
-      m.answers.forEach((a, i) => {
-        const t = this.totals.get(a.author);
-        if (t && points[i]) t.total += points[i];
+      m.drawings.forEach((d) => { d.voters = []; });
+      m.votes.forEach((picks, voter) => picks.forEach((i) => m.drawings[i].voters.push(voter)));
+      const counts = m.drawings.map((d) => d.voters.length);
+      const practice = !m.votes.size;
+      const scored = scoreMatchup(counts, this.round, { sweepable: !m.final });
+      const winners = practice ? [] : scored.winners;
+      const prompt = this.prompts[m.prompt];
+      const writerPoints = !m.final && !practice && prompt && prompt.writer && !prompt.auto && isClose(counts) ? WRITER_BONUS * this.round : 0;
+      m.result = { points: scored.points, winners, cleanSweep: scored.cleanSweep, practice, writerPoints };
+      m.drawings.forEach((d, i) => {
+        const t = this.totals.get(d.author);
+        if (t && scored.points[i]) t.total += scored.points[i];
       });
-      m.stinger = (this.stingerCount++ % STINGERS) + 1;
+      if (writerPoints) {
+        const t = this.totals.get(prompt.writer);
+        if (t) t.total += writerPoints;
+      }
       this.step = 'reveal';
-      this.stepEndsAt = this.now() + (cleanSweep ? SWEEP_REVEAL_MS : REVEAL_MS);
+      this.ready = new Set();
+      this.stepEndsAt = this.now() + REVEAL_MS;
       this.broadcastPhase();
+    }
+
+    // Continue at a reveal: the host moves on at once; anyone else who's playing is marked ready, and it moves
+    // on when every player is.
+    next(id, msg) {
+      if (this.phase !== 'matchup' || this.step !== 'reveal') return false;
+      if (msg.matchup !== undefined && msg.matchup !== this.mu) return false;
+      if (id !== this.hostId && !this.order.includes(id)) return false;
+      this.ready.add(id);
+      if (id === this.hostId || this.allReady()) this.beginMatchup(this.mu + 1);
+      else this.broadcastPhase();
+      return true;
+    }
+
+    allReady() {
+      const here = this.order.filter((id) => this.members.has(id));
+      return here.length > 0 && here.every((id) => this.ready.has(id));
     }
 
     // ---------- Between rounds ----------
 
     closeRound() {
       const gained = new Map();
-      this.matchups.forEach((m) => m.answers.forEach((a, i) => {
-        gained.set(a.author, (gained.get(a.author) || 0) + ((m.result && m.result.points[i]) || 0));
-      }));
+      this.matchups.forEach((m) => {
+        m.drawings.forEach((d, i) => gained.set(d.author, (gained.get(d.author) || 0) + ((m.result && m.result.points[i]) || 0)));
+        const prompt = this.prompts[m.prompt];
+        if (m.result && m.result.writerPoints && prompt) gained.set(prompt.writer, (gained.get(prompt.writer) || 0) + m.result.writerPoints);
+      });
       this.roundResults = [...this.totals.values()].filter((t) => this.order.includes(t.id))
         .map((t) => ({ ...t, gained: gained.get(t.id) || 0 }))
         .sort((a, b) => b.total - a.total || a.number - b.number);
@@ -505,18 +607,20 @@
       this.mu = -1;
       this.step = null;
       this.nextReady = new Set();
-      this.standingsEndsAt = this.now() + (this.round >= ROUNDS ? STANDINGS_MS : NEXT_ROUND_SECONDS * 1000);
+      this.standingsEndsAt = this.now() + (this.round >= ROUNDS || (!this.finalRound && this.round >= ROUNDS - 1) ? STANDINGS_MS : NEXT_ROUND_SECONDS * 1000);
       this.broadcastPhase();
     }
 
-    // Players still in this game who can opt in to the next round.
+    get lastRound() {
+      return this.finalRound ? ROUNDS : ROUNDS - 1;
+    }
+
     nextRoundPlayers() {
       return this.order.filter((id) => this.members.has(id));
     }
 
-    // A player pressed "Play next round". Everyone in: start straight away.
     readyNextRound(id, round) {
-      if (this.phase !== 'standings' || this.round >= ROUNDS) return false;
+      if (this.phase !== 'standings' || this.round >= this.lastRound) return false;
       if (round !== undefined && round !== this.round) return false;
       if (!this.nextRoundPlayers().includes(id) || this.nextReady.has(id)) return false;
       this.nextReady.add(id);
@@ -525,29 +629,31 @@
       return true;
     }
 
-    // Whoever opted in plays on (the rest sit out and watch). Nobody: the game ends.
     startNextRound() {
       const going = this.nextRoundPlayers().filter((id) => this.nextReady.has(id));
       if (!going.length) return this.endGame();
       this.order = going;
-      // The final gets its own short intro first.
       if (this.finalRound && this.round + 1 === ROUNDS && this.introLength('final') > 0) this.beginIntro('final');
-      else this.beginWrite();
+      else this.beginRound();
     }
 
     gameTick() {
       if (!this.started) return;
       const now = this.now();
       if (this.phase === 'intro') {
-        if (now >= this.introEndsAt) this.beginWrite();
-      } else if (this.phase === 'write') {
-        if (now >= this.writeEndsAt + WRITE_GRACE_MS) this.beginMatchups();
+        if (now >= this.endsAt) this.beginRound();
+      } else if (this.phase === 'prompt') {
+        if (now >= this.endsAt + GRACE_MS) this.dealDrawings();
+      } else if (this.phase === 'draw') {
+        if (now >= this.endsAt + GRACE_MS) this.afterDrawing();
+      } else if (this.phase === 'between') {
+        if (now >= this.endsAt) this.beginDrawing(this.drawStep + 1, this.drawSteps);
       } else if (this.phase === 'matchup' && now >= this.stepEndsAt) {
         if (this.step === 'show') this.openVote();
         else if (this.step === 'vote') this.reveal();
         else this.beginMatchup(this.mu + 1);
       } else if (this.phase === 'standings' && now >= this.standingsEndsAt) {
-        if (this.round >= ROUNDS) this.endGame();
+        if (this.round >= this.lastRound) this.endGame();
         else this.startNextRound();
       }
     }
@@ -557,7 +663,8 @@
       this.started = false;
       this.phase = 'results';
       this.fillSlots();
-      this.broadcast('gameOver', { game: this.game, winnerVo: ((this.winnerVoCount = (this.winnerVoCount || 0) + 1) - 1) % WINNER_VOS + 1, ...standingsOf([...this.totals.values()]) });
+      this.winnerVoCount += 1;
+      this.broadcast('gameOver', { game: this.game, winnerVo: ((this.winnerVoCount - 1) % WINNER_VOS) + 1, ...standingsOf([...this.totals.values()]) });
       this.broadcastLobby();
     }
 
@@ -577,53 +684,71 @@
       return m ? { id, name: m.name, color: m.color, number: m.number } : { id, name: 'Gone', color: '#8a8a8a', number: null };
     }
 
-    // The current matchup as everyone sees it: authors stay hidden until the reveal; voters show as they vote.
-    serializeMatchup() {
+    // The current matchup as everyone sees it. Artists stay hidden until the reveal; voters show as they vote.
+    // The drawings' strokes are only sent with `full` (when the matchup starts, and to anyone joining), so a
+    // vote doesn't resend every drawing.
+    serializeMatchup(full) {
       const m = this.matchup;
       if (!m) return null;
       const revealed = this.step === 'reveal';
-      const live = new Map(m.answers.map((_, i) => [i, []]));
+      const live = new Map(m.drawings.map((_, i) => [i, []]));
       m.votes.forEach((picks, voter) => picks.forEach((i) => live.get(i).push(voter)));
+      const prompt = this.prompts[m.prompt] || { text: '', writer: null, auto: true };
       return {
         index: this.mu,
         count: this.matchups.length,
         step: this.step,
         stepEndsAt: this.stepEndsAt,
-        stepMs: this.step === 'show' ? SHOW_MS : this.step === 'vote' ? (m.final ? FINAL_VOTE_SECONDS : VOTE_SECONDS) * 1000 : this.stepEndsAt - this.now(),
+        stepMs: this.step === 'show' ? (m.final ? FINAL_SHOW_MS : SHOW_MS)
+          : this.step === 'vote' ? (m.final ? FINAL_VOTE_SECONDS : VOTE_SECONDS) * 1000 : REVEAL_MS,
         final: m.final,
-        picks: m.final ? FINAL_PICKS : 1,
-        ...(() => { const info = this.promptInfo(m.prompt); return { prompt: info.text, comic: info.comic, note: info.note }; })(),
-        answers: m.answers.map((a, i) => ({
-          text: a.text,
-          empty: a.empty,
-          voters: (revealed ? a.voters : live.get(i)).map((v) => this.memberInfo(v)),
-          author: revealed ? this.memberInfo(a.author) : null,
-          // Your own answer is marked for you (you can't vote for it); the client matches this to its id.
-          authorId: m.final ? a.author : null,
+        picks: m.final ? Math.min(FINAL_PICKS, Math.max(1, m.drawings.length - 1)) : 1,
+        prompt: prompt.text,
+        writer: prompt.writer ? this.memberInfo(prompt.writer) : null,
+        auto: prompt.auto,
+        drawings: m.drawings.map((d, i) => ({
+          strokes: full ? d.strokes : undefined,
+          empty: d.empty,
+          voters: (revealed ? d.voters : live.get(i)).map((v) => this.memberInfo(v)),
+          author: revealed ? this.memberInfo(d.author) : null,
+          // Your own drawing is marked for you (you can't vote for it); the client matches this to its id.
+          authorId: m.final ? d.author : null,
           points: revealed ? m.result.points[i] : null,
           winner: revealed ? m.result.winners.includes(i) : null,
         })),
-        authors: m.final ? null : m.answers.map((a) => a.author), // who can't vote (shown as "your matchup")
+        artists: m.final ? null : m.drawings.map((d) => d.author),
         voters: this.eligibleVoters(),
         voted: [...m.votes.keys()],
+        ready: revealed ? [...this.ready] : [],
         cleanSweep: revealed ? m.result.cleanSweep : null,
         practice: revealed ? !!m.result.practice : null,
-        stinger: revealed ? m.stinger : null,
+        writerPoints: revealed ? m.result.writerPoints : null,
       };
     }
 
-    serializeWriters() {
-      return [...this.entries].filter(([id]) => this.members.has(id)).map(([id, e]) => {
-        const m = this.members.get(id);
-        return { id, name: m.name, number: m.number, color: m.color, done: e.done, prompts: e.prompts.map((p) => this.promptInfo(p)) };
-      });
-    }
-
-    phasePayload() {
-      const p = { phase: this.phase, round: this.round, rounds: ROUNDS, now: this.now(), totals: [...this.totals.values()].map((t) => ({ ...t })) };
-      if (this.phase === 'intro') Object.assign(p, { introKind: this.introKind, introStartedAt: this.introStartedAt, introEndsAt: this.introEndsAt, comicFinal: this.introKind === 'final' && this.comicFinal });
-      if (this.phase === 'write') Object.assign(p, { writeEndsAt: this.writeEndsAt, writeMs: this.writeMs, final: this.isFinal, writers: this.serializeWriters() });
-      if (this.phase === 'matchup') p.matchup = this.serializeMatchup();
+    phasePayload(full = false) {
+      const p = {
+        phase: this.phase, round: this.round, rounds: this.lastRound, final: this.isFinal, now: this.now(),
+        totals: [...this.totals.values()].map((t) => ({ ...t })), players: this.order.slice(),
+      };
+      if (this.phase === 'intro') Object.assign(p, { introKind: this.introKind, endsAt: this.endsAt, phaseMs: this.phaseMs });
+      if (this.phase === 'prompt') {
+        Object.assign(p, { endsAt: this.endsAt, phaseMs: this.phaseMs, done: [...this.written].filter(([, w]) => w.done).map(([id]) => id) });
+      }
+      if (this.phase === 'draw' || this.phase === 'between') {
+        // Each player's prompt for this session (the client shows only its own).
+        const step = this.phase === 'between' ? this.drawStep + 1 : this.drawStep;
+        const assigned = {};
+        this.order.forEach((id) => {
+          const pi = this.promptFor(id, step);
+          if (pi !== undefined) assigned[id] = this.prompts[pi].text;
+        });
+        Object.assign(p, {
+          endsAt: this.endsAt, phaseMs: this.phaseMs, drawStep: step, drawSteps: this.drawSteps, assigned,
+          done: this.phase === 'draw' ? [...this.drawn] : [],
+        });
+      }
+      if (this.phase === 'matchup') p.matchup = this.serializeMatchup(full || this.step === 'show');
       if (this.phase === 'standings') {
         Object.assign(p, {
           standingsEndsAt: this.standingsEndsAt, roundResults: this.roundResults.map((r) => ({ ...r })),
@@ -633,7 +758,6 @@
       return p;
     }
 
-    // Anyone can change their name (from their tile in the lobby); a clash gets a number, as when joining.
     rename(id, name) {
       const m = this.members.get(id);
       if (!m || !sanitizeName(name)) return false;
@@ -659,7 +783,7 @@
     }
 
     gamePayload() {
-      return { game: this.game, order: this.order.slice(), ...this.phasePayload(), ...this.lobbyPayload() };
+      return { game: this.game, order: this.order.slice(), ...this.phasePayload(true), ...this.lobbyPayload() };
     }
 
     broadcastLobby() {
@@ -672,34 +796,42 @@
     generateRoomCode,
     ringDeal,
     scoreMatchup,
+    isClose,
     standingsOf,
     sanitizeName,
-    sanitizeAnswer,
+    sanitizePrompt,
+    sanitizeDrawing,
     TICK_RATE,
     MAX_PLAYERS,
     MIN_PLAYERS,
     ROUNDS,
-    PROMPTS_PER_PLAYER,
-    WRITE_SECONDS,
-    WRITE_GRACE_MS,
-    ANSWER_MAX,
-    NO_ANSWER,
+    PROMPT_SECONDS,
+    DRAW_SECONDS,
+    GRACE_MS,
+    NEXT_DRAWING_MS,
+    PROMPT_MAX,
     SHOW_MS,
+    FINAL_SHOW_MS,
     VOTE_SECONDS,
     FINAL_VOTE_SECONDS,
     FINAL_PICKS,
-    REVEAL_MS,
-    WINNER_VOS,
     VOTES_IN_MS,
-    SWEEP_REVEAL_MS,
+    REVEAL_MS,
     POINTS_PER_VOTE,
     CLEAN_SWEEP_BONUS,
-    STINGERS,
+    WRITER_BONUS,
     STANDINGS_MS,
     NEXT_ROUND_SECONDS,
     INTRO_MS,
     FINAL_INTRO_MS,
+    WINNER_VOS,
     PLAYER_COLORS,
     NAME_MAX,
+    CANVAS_W,
+    CANVAS_H,
+    PALETTE,
+    SIZES,
+    MAX_STROKES,
+    MAX_POINTS,
   };
 });

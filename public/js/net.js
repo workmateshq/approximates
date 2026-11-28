@@ -1,15 +1,15 @@
-// Peer-to-peer networking for Decimates. No game server is needed:
+// Peer-to-peer networking for Approximates. No game server is needed:
 // - The host's browser runs the authoritative GameRoom from engine.js and registers the PeerJS
-//   id `decimates-v1-<ROOMCODE>`, so the 4-letter room code is all mates need to connect.
+//   id `approximates-v1-<ROOMCODE>`, so the 4-letter room code is all mates need to connect.
 // - Joiners open a WebRTC data channel to the host and only send input; the host streams state back.
-// - Link rooms (e.g. /decimates/mate): the first visitor hosts, later visitors join. If the host leaves,
+// - Link rooms (e.g. /approximates/mate): the first visitor hosts, later visitors join. If the host leaves,
 //   the remaining players hand hosting to the next player, so the room lives while anyone is in it.
 // - Clock sync: every turn is scheduled in the host's clock, so joiners keep estimating the offset
 //   between their clock and the host's (NTP-style pings, keeping the lowest round trip). net.hostNow()
 //   is the host's clock as seen from this browser.
 // The API mirrors the Socket.IO calls client.js used: net.on(event, fn) and net.emit(event, ...args, ack).
 (function () {
-  const PEER_PREFIX = 'decimates-v1-';
+  const PEER_PREFIX = 'approximates-v1-';
   const CONNECT_TIMEOUT_MS = 12000;
   // Once the matchmaking server's answered, how long to wait for the room's host before moving on.
   const HOST_TIMEOUT_MS = 12000;
@@ -45,7 +45,7 @@
     if (iceServersPromise) return iceServersPromise;
     iceServersPromise = (async () => {
       const stun = STUN;
-      const url = (window.DECIMATES_CONFIG || {}).turnCredentialsUrl;
+      const url = (window.APPROXIMATES_CONFIG || {}).turnCredentialsUrl;
       if (!url) return stun;
       try {
         const controller = new AbortController();
@@ -75,7 +75,7 @@
     const upper = String(name || '').trim().toUpperCase();
     return ROOM_NAME_RE.test(upper) ? upper : null;
   }
-  const { GameRoom, generateRoomCode } = window.DecimatesEngine;
+  const { GameRoom, generateRoomCode } = window.ApproximatesEngine;
 
   // Browsers throttle timers in background tabs to ~1/s; a worker timer keeps the host's game loop at full speed.
   function createTicker() {
@@ -96,6 +96,40 @@
         stop() {},
       };
     }
+  }
+
+  // PeerJS's JSON channel refuses messages over ~16 KB, and the reveal (and each submit) carries headshots, so big
+  // messages travel in pieces and are put back together on arrival.
+  const CHUNK_CHARS = 5000;
+  let chunkSeq = 0;
+  function sendMsg(conn, msg) {
+    const text = JSON.stringify(msg);
+    if (text.length <= CHUNK_CHARS) return conn.send(msg);
+    const id = `${Math.random().toString(36).slice(2, 8)}${(chunkSeq += 1)}`;
+    const n = Math.ceil(text.length / CHUNK_CHARS);
+    for (let i = 0; i < n; i++) conn.send({ chunk: id, i, n, part: text.slice(i * CHUNK_CHARS, (i + 1) * CHUNK_CHARS) });
+  }
+  // Per connection: returns the message once it's whole (null while pieces are still arriving).
+  function makeUnchunker() {
+    const pending = new Map();
+    return (msg) => {
+      if (!msg || typeof msg !== 'object' || msg.chunk === undefined) return msg;
+      const { chunk, i, n, part } = msg;
+      if (typeof part !== 'string' || !(n > 0 && n <= 1000) || !(i >= 0 && i < n)) return null;
+      let e = pending.get(chunk);
+      if (!e) {
+        if (pending.size > 20) pending.clear();
+        e = { got: 0, parts: new Array(n) };
+        pending.set(chunk, e);
+      }
+      if (e.parts[i] === undefined) {
+        e.parts[i] = part;
+        e.got += 1;
+      }
+      if (e.got < n) return null;
+      pending.delete(chunk);
+      try { return JSON.parse(e.parts.join('')); } catch { return null; }
+    };
   }
 
   function createNet() {
@@ -150,21 +184,23 @@
     function hostSend(id, ev, data) {
       if (id === localId) return deliverLocal(ev, data);
       const conn = conns.get(id);
-      if (conn && conn.open) conn.send({ ev, data });
+      if (conn && conn.open) sendMsg(conn, { ev, data });
     }
 
     function hostBroadcast(ev, data) {
       deliverLocal(ev, data);
-      conns.forEach((conn) => { if (conn.open) conn.send({ ev, data }); });
+      conns.forEach((conn) => { if (conn.open) sendMsg(conn, { ev, data }); });
     }
 
     function acceptConnection(conn) {
-      conn.on('data', (msg) => {
+      const unchunk = makeUnchunker();
+      conn.on('data', (raw) => {
+        const msg = unchunk(raw);
         if (!room || !msg || typeof msg !== 'object') return;
         const id = conn.peer;
         if (msg.ev === 'joinRoom') {
           const res = room.join(id, typeof msg.name === 'string' ? msg.name : undefined);
-          conn.send({ ack: msg.ack, res: res.ok ? { ok: true, ...res.payload } : res });
+          sendMsg(conn, { ack: msg.ack, res: res.ok ? { ok: true, ...res.payload } : res });
           if (res.ok) {
             conns.set(id, conn);
             room.announceJoin(id);
@@ -273,7 +309,9 @@
           dispatch('status', 'Joining...');
           conn.send({ ev: 'joinRoom', ack: 1, name: preferredName });
         });
-        conn.on('data', (msg) => {
+        const unchunk = makeUnchunker();
+        conn.on('data', (raw) => {
+          const msg = unchunk(raw);
           if (!msg || typeof msg !== 'object') return;
           if (msg.pong) return onPong(msg.pong);
           if (msg.ack) {
@@ -450,7 +488,7 @@
         if (ev === 'startGame') room.start(localId, args[0]);
         else if (ev === 'input') room.input(localId, args[0]);
       } else if (mode === 'client' && hostConn && hostConn.open) {
-        hostConn.send({ ev, args });
+        sendMsg(hostConn, { ev, args });
       }
     }
 
@@ -482,5 +520,5 @@
 
   getIceServers().then((servers) => { iceServers = servers; });
 
-  window.DecimatesNet = { createNet, normaliseRoomName, localNow };
+  window.ApproximatesNet = { createNet, normaliseRoomName, localNow };
 })();

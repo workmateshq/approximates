@@ -1,25 +1,27 @@
-/* Decimates: base styles. Dark, clean panels over a slow hypnotic spiral; red dynamite, warm spark gold
-   and paper-white joke labels are the only loud colours. */
+/* Approximates: base styles. A squared maths exercise book: navy biro ink, a red margin line and the teacher's
+   red pen. Soft shadows, no heavy outlines. */
 html { zoom: 0.9; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
-  --bg: #120e0d;
-  --panel: rgba(28, 22, 21, 0.86);
-  --panel-2: rgba(255, 255, 255, 0.04);
-  --line: rgba(255, 255, 255, 0.09);
-  --line-2: rgba(255, 255, 255, 0.18);
-  --text: #f5efe7;
-  --muted: #a39890;
-  --ink: #1d1410; /* outlines and text on paper */
-  --paper: #fffdf8;
-  --red: #e04a35;
-  --red-dark: #b5321f;
-  --gold: #ffc94a;
-  --green: #5fbf8f;
+  --bg: #fbfaf4;
+  --grid: rgba(43, 95, 180, 0.11);
+  --panel: #ffffff;
+  --panel-2: rgba(31, 42, 68, 0.04);
+  --line: rgba(31, 42, 68, 0.09);
+  --line-2: rgba(31, 42, 68, 0.2);
+  --text: #1f2a44;
+  --muted: #6b7388;
+  --ink: #1f2a44;
+  --paper: #ffffff;
+  --red: #d6332a;
+  --red-dark: #a8231c;
+  --blue: #2b5fb4;
+  --gold: #ffd84a; /* highlighter */
+  --green: #2f8f4e;
   --ui: 'Archivo', 'Helvetica Neue', system-ui, sans-serif;
-  --hand: 'Schoolbell', 'Chalkboard SE', 'Comic Sans MS', cursive; /* the joke labels, in the case they were typed */
+  --hand: 'Schoolbell', 'Chalkboard SE', 'Comic Sans MS', cursive;
   --radius: 18px;
-  --shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 2px 0 rgba(255, 255, 255, 0.03) inset;
+  --shadow: 0 18px 44px rgba(31, 42, 68, 0.13), 0 2px 6px rgba(31, 42, 68, 0.06);
   --ease: cubic-bezier(.2, .8, .2, 1);
 }
 body {
@@ -31,61 +33,59 @@ body {
   padding: 28px 16px 24px;
   font-size: 16px; line-height: 1.45;
   overflow-x: hidden;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(90deg, transparent 58px, rgba(214, 51, 42, 0.32) 58px, rgba(214, 51, 42, 0.32) 60px, transparent 60px),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 100% 100%, 26px 26px, 26px 26px;
+  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
 }
-
-/* ---------- The hypnotic spiral (drawn by client.js) ---------- */
-.hypno { position: fixed; inset: 0; z-index: -2; pointer-events: none; overflow: hidden; color: rgba(255, 236, 220, 0.035); }
-.hypno svg { position: absolute; left: 50%; top: 50%; width: 260vmax; height: 260vmax; translate: -50% -50%; animation: hypno 12s linear infinite; will-change: transform; }
-@keyframes hypno { to { transform: rotate(360deg); } }
-body::after {
-  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(ellipse at 50% 40%, rgba(224, 74, 53, 0.10) 0, transparent 55%),
-    radial-gradient(ellipse at 50% 50%, transparent 35%, rgba(0, 0, 0, 0.65) 100%);
-}
-@media (prefers-reduced-motion: reduce) { .hypno svg { animation: none; } }
 body.in-game { padding-top: 12px; }
 body.in-game header { display: none; }
 
-/* ---------- Header ---------- */
-header { text-align: center; margin-bottom: 22px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-#logo { line-height: 0; }
-.logo-img { display: block; width: min(360px, 80vw); height: auto; }
-.subtitle { font-size: 15px; font-weight: 600; color: var(--muted); }
+/* ---------- Header: the word, with the x in red pen, and a circled ≈ ---------- */
+header { text-align: center; margin-bottom: 22px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#logo { display: inline-flex; align-items: center; gap: 10px; line-height: 1; }
+.logo-word { font-family: var(--ui); font-weight: 900; font-size: clamp(40px, 8vw, 62px); letter-spacing: -0.045em; color: var(--ink); }
+.logo-x { font-family: var(--hand); font-weight: 400; color: var(--red); display: inline-block; transform: rotate(-8deg) translateY(2px); font-size: 1.12em; margin: 0 0.02em; }
+.logo-approx {
+  display: grid; place-items: center; width: 1.2em; height: 1.2em; font-size: clamp(30px, 6vw, 44px); font-weight: 900; color: var(--red);
+  border-radius: 50%; box-shadow: inset 0 0 0 3px var(--red); transform: rotate(-10deg);
+}
+.subtitle { font-family: var(--hand); font-size: 21px; font-weight: 400; color: var(--blue); }
 
 /* ---------- Panels and buttons ---------- */
 .card {
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
-  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-  padding: 24px; width: 100%; max-width: 580px; text-align: center; color: var(--text);
+    padding: 24px; width: 100%; max-width: 580px; text-align: center; color: var(--text);
 }
 .btn {
   --c: var(--red); --fg: #fff;
   display: block; width: 100%; margin: 14px 0 0; padding: 14px 18px;
   font-family: var(--ui); font-weight: 800; font-size: 17px; letter-spacing: -0.005em; line-height: 1.15;
   color: var(--fg); background: var(--c); border: 0; border-radius: 12px; cursor: pointer;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 8px 20px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 6px 16px rgba(31, 42, 68, 0.16);
   transition: transform 0.15s var(--ease), filter 0.15s, box-shadow 0.15s, background 0.15s;
 }
 .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .btn:active { transform: translateY(1px); filter: brightness(0.96); }
-.btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
 .btn.yellow { --c: var(--gold); --fg: var(--ink); }
 .btn.ghost { --c: transparent; --fg: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); font-weight: 700; font-size: 15px; }
-.btn.ghost:hover { --c: rgba(255, 255, 255, 0.05); }
+.btn.ghost:hover { --c: rgba(31, 42, 68, 0.05); }
 .btn.small { width: auto; display: inline-block; padding: 9px 14px; font-size: 14px; margin: 0; }
 .btn[hidden] { display: none; }
-.btn:disabled { --c: rgba(255, 255, 255, 0.08); --fg: var(--muted); cursor: not-allowed; filter: none; transform: none; box-shadow: none; }
+.btn:disabled { --c: rgba(31, 42, 68, 0.08); --fg: var(--muted); cursor: not-allowed; filter: none; transform: none; box-shadow: none; }
 input[type="text"], textarea {
   width: 100%; padding: 13px 14px; font-family: var(--ui); font-weight: 700; font-size: 18px; text-align: center; color: var(--text);
-  background: rgba(0, 0, 0, 0.28); border: 1px solid var(--line-2); border-radius: 12px; margin: 4px 0 0;
+  background: #fff; border: 1px solid var(--line-2); border-radius: 12px; margin: 4px 0 0;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 #room-input { text-transform: uppercase; letter-spacing: 0.5em; font-weight: 900; font-size: 24px; }
-input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 201, 74, 0.18); }
-input::placeholder, textarea::placeholder { color: rgba(245, 239, 231, 0.32); }
+input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(43, 95, 180, 0.16); }
+input::placeholder, textarea::placeholder { color: rgba(31, 42, 68, 0.3); }
 #name-modal-input { font-size: 20px; }
 .name-card { width: min(440px, 92vw); display: flex; flex-direction: column; gap: 12px; text-align: center; }
 .or { margin: 14px 0 10px; color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 12px; }
@@ -93,12 +93,12 @@ input::placeholder, textarea::placeholder { color: rgba(245, 239, 231, 0.32); }
 .error { color: var(--red); min-height: 20px; margin-top: 10px; }
 .hint { color: var(--muted); margin-top: 10px; font-size: 14px; font-weight: 500; }
 .big-title { font-weight: 900; font-size: clamp(30px, 5vw, 44px); line-height: 1.08; letter-spacing: -0.03em; color: var(--text); }
-.kicker { color: var(--gold); font-size: 13px; font-weight: 800; letter-spacing: 0.02em; margin-bottom: 4px; }
+.kicker { color: var(--red); font-size: 13px; font-weight: 800; letter-spacing: 0.02em; margin-bottom: 4px; }
 
 /* ---------- Avatars (DiceBear Initial Face) in a ring of the player's colour ---------- */
 .av {
   display: inline-block; width: 1.4em; height: 1.4em; border-radius: 50%; object-fit: cover; vertical-align: middle; flex: none;
-  background: color-mix(in srgb, var(--pc, var(--gold)) 40%, #fff); box-shadow: 0 0 0 2px var(--pc, var(--gold));
+  background: color-mix(in srgb, var(--pc, var(--blue)) 30%, #fff); box-shadow: 0 0 0 2px var(--pc, var(--blue));
 }
 .av-empty { background: none; box-shadow: inset 0 0 0 1.5px var(--line-2); }
 .av.hello { animation: av-hello 0.7s var(--ease) both; }
@@ -113,3 +113,4 @@ body.in-game .credits { display: none; }
 
 /* Phones get full-size layout (the 0.9 zoom is for laptop screens). */
 @media (max-width: 600px) { html { zoom: 1; } body { min-height: 100vh; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
