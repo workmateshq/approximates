@@ -42,7 +42,7 @@
   const NEXT_ROUND_SECONDS = 30; // between rounds: players press "Play next round"; whoever has by then plays on
   const INTRO_MS = 25000; // how to play (the host can skip it)
   const FINAL_INTRO_MS = 9000; // before the final: what's different
-  const WINNER_VOS = 4;
+  const WINNER_VOS = 3;
   const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I/O to avoid confusion with 1/0
   const PLAYER_COLORS = ['#E8432E', '#2E7DD7', '#F5B400', '#3BA55C', '#9B59D0', '#EE7A1F', '#E64E9B', '#1FA9A0'];
   const NAME_MAX = 16; // characters in a player's name

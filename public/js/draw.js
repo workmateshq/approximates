@@ -63,6 +63,14 @@
     ctx.globalCompositeOperation = 'source-over';
   }
 
+  // Draws every stroke onto a context already scaled to the 800x600 page (for exporting).
+  function paint(ctx, strokes) {
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    (strokes || []).forEach((s) => drawSegment(ctx, s, 0, (s.length - 2) / 2));
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
   // Replays a drawing point by point over `ms` (from `startAt` ms in, for late joiners). Returns stop().
   function replay(canvas, strokes, ms = 4000, startAt = 0, onDone) {
     const list = strokes || [];
@@ -157,5 +165,5 @@
     return pad;
   }
 
-  root.ApproximatesDraw = { createPad, render, replay, fit, W, H, PALETTE, SIZES, ERASER };
+  root.ApproximatesDraw = { createPad, render, replay, paint, fit, W, H, PALETTE, SIZES, ERASER };
 })(window);

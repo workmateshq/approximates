@@ -638,6 +638,7 @@
     state.away = false;
     state.over = null;
     state.game = { id: payload.game, order: payload.order, totals: payload.totals || [] };
+    if (gallery.game !== payload.game) { gallery.game = payload.game; gallery.items = new Map(); }
     applyLobby(payload);
     $('reconnect-hint').style.display = 'none';
     enterGame();
@@ -1273,6 +1274,7 @@
 
   // The reveal: who drew what, the points, an "X wins!" stamp for the winner, and the loser crumpled up.
   function runReveal(m) {
+    keepForGallery(m);
     clearMuTimers();
     settleDrawings();
     const fs = frames();
@@ -1416,9 +1418,202 @@
     playSfx('submit');
   });
 
+  // ---------- The drawings, to take home ----------
+  // Every revealed matchup is kept (with the artists' names), so the results can offer them all as a zip of
+  // labelled PNGs. Only what this browser saw: someone joining late gets the drawings from then on.
+  const gallery = { game: null, items: new Map() };
+  function keepForGallery(m) {
+    const p = state.phase;
+    if (!p || !state.game) return;
+    const key = `${p.round}:${m.index}`;
+    if (gallery.items.has(key)) return;
+    gallery.items.set(key, {
+      round: p.round,
+      final: !!m.final,
+      prompt: m.prompt,
+      drawings: m.drawings.map((d, i) => ({
+        name: d.author ? d.author.name : 'Someone',
+        attempt: d.attempt,
+        winner: !!d.winner && !m.practice,
+        tie: m.drawings.filter((x) => x.winner).length > 1,
+        strokes: (mu.strokes && mu.strokes[i]) || [],
+      })),
+    });
+  }
+
+  const CARD_W = 900;
+  const CARD_H = 840;
+  async function drawingCard(item, d) {
+    await Promise.all(['40px Schoolbell', '800 26px Archivo', '900 30px Archivo'].map((f) => document.fonts.load(f).catch(() => {})));
+    const c = document.createElement('canvas');
+    c.width = CARD_W;
+    c.height = CARD_H;
+    const ctx = c.getContext('2d');
+    // Exercise-book paper with the red margin
+    ctx.fillStyle = '#fbfaf4';
+    ctx.fillRect(0, 0, CARD_W, CARD_H);
+    ctx.strokeStyle = 'rgba(43, 95, 180, 0.11)';
+    ctx.lineWidth = 1;
+    for (let x = 0.5; x < CARD_W; x += 26) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, CARD_H); ctx.stroke(); }
+    for (let y = 0.5; y < CARD_H; y += 26) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(CARD_W, y); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(214, 51, 42, 0.36)';
+    ctx.fillRect(25, 0, 3, CARD_H);
+    // The drawing on its white page (painted on its own layer, so the rubber only rubs out ink)
+    const ink = document.createElement('canvas');
+    ink.width = Draw.W;
+    ink.height = Draw.H;
+    Draw.paint(ink.getContext('2d'), d.strokes);
+    ctx.save();
+    ctx.shadowColor = 'rgba(31, 42, 68, 0.18)';
+    ctx.shadowBlur = 24;
+    ctx.shadowOffsetY = 8;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(50, 50, Draw.W, Draw.H);
+    ctx.restore();
+    ctx.drawImage(ink, 50, 50);
+    // The prompt in handwriting, then who drew it
+    const fitText = (text, font, max) => {
+      ctx.font = font;
+      if (ctx.measureText(text).width <= max) return text;
+      let t = text;
+      while (t.length > 1 && ctx.measureText(`${t}…`).width > max) t = t.slice(0, -1);
+      return `${t.trimEnd()}…`;
+    };
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#2b5fb4';
+    ctx.fillText(fitText(item.prompt, '40px Schoolbell', Draw.W), 50, 710);
+    ctx.fillStyle = '#1f2a44';
+    const by = `Drawn by ${d.name}${d.attempt ? ` (attempt ${d.attempt})` : ''}`;
+    ctx.fillText(fitText(by, '800 26px Archivo', Draw.W), 50, 758);
+    ctx.fillStyle = '#6b7388';
+    ctx.font = '700 20px Archivo';
+    ctx.fillText(`${item.final ? `The final · round ${item.round}` : `Round ${item.round}`} · Approximates`, 50, 792);
+    // The winner's stamp
+    if (d.winner) {
+      const label = (d.tie ? 'Dead heat' : d.attempt ? `Attempt ${d.attempt} wins!` : `${d.name} wins!`).toUpperCase();
+      ctx.save();
+      ctx.translate(50 + Draw.W - 190, 140);
+      ctx.rotate(-0.21);
+      ctx.font = '900 30px Archivo';
+      const w = Math.min(ctx.measureText(label).width, 360) + 32;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+      ctx.strokeStyle = '#2f8f4e';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(-w / 2, -28, w, 56, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#2f8f4e';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, 0, 11, 360);
+      ctx.restore();
+    }
+    const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
+    return new Uint8Array(await blob.arrayBuffer());
+  }
+
+  // A minimal zip (stored, no compression: PNGs are compressed already).
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  const crc32 = (data) => {
+    let c = 0xffffffff;
+    for (let i = 0; i < data.length; i++) c = CRC_TABLE[(c ^ data[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  function zip(files) {
+    const enc = new TextEncoder();
+    const parts = [];
+    const central = [];
+    let offset = 0;
+    const now = new Date();
+    const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+    const date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    files.forEach(({ name, data }) => {
+      const nameBytes = enc.encode(name);
+      const crc = crc32(data);
+      const local = new DataView(new ArrayBuffer(30));
+      local.setUint32(0, 0x04034b50, true);
+      local.setUint16(4, 20, true);
+      local.setUint16(6, 0x0800, true); // UTF-8 names
+      local.setUint16(10, time, true);
+      local.setUint16(12, date, true);
+      local.setUint32(14, crc, true);
+      local.setUint32(18, data.length, true);
+      local.setUint32(22, data.length, true);
+      local.setUint16(26, nameBytes.length, true);
+      parts.push(local, nameBytes, data);
+      const cen = new DataView(new ArrayBuffer(46));
+      cen.setUint32(0, 0x02014b50, true);
+      cen.setUint16(4, 20, true);
+      cen.setUint16(6, 20, true);
+      cen.setUint16(8, 0x0800, true);
+      cen.setUint16(12, time, true);
+      cen.setUint16(14, date, true);
+      cen.setUint32(16, crc, true);
+      cen.setUint32(20, data.length, true);
+      cen.setUint32(24, data.length, true);
+      cen.setUint16(28, nameBytes.length, true);
+      cen.setUint32(42, offset, true);
+      central.push(cen, nameBytes);
+      offset += 30 + nameBytes.length + data.length;
+    });
+    const size = central.reduce((n, p) => n + p.byteLength, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true);
+    end.setUint16(8, files.length, true);
+    end.setUint16(10, files.length, true);
+    end.setUint32(12, size, true);
+    end.setUint32(16, offset, true);
+    return new Blob([...parts, ...central, end], { type: 'application/zip' });
+  }
+
+  async function downloadDrawings() {
+    const items = [...gallery.items.values()].sort((a, b) => a.round - b.round);
+    if (!items.length) return;
+    const btn = $('download-btn');
+    btn.disabled = true;
+    btn.textContent = 'Packing up the drawings...';
+    try {
+      const clean = (t) => t.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 50);
+      const files = [];
+      let n = 0;
+      for (const item of items) {
+        for (const d of [...item.drawings].sort((x, y) => (x.attempt || 0) - (y.attempt || 0))) {
+          if (!d.strokes.length) continue;
+          n += 1;
+          const name = `${String(n).padStart(2, '0')} ${item.final ? 'Final' : `Round ${item.round}`} - ${clean(d.name)}${d.attempt ? ` (attempt ${d.attempt})` : ''} - ${clean(item.prompt)}.png`;
+          files.push({ name, data: await drawingCard(item, d) });
+        }
+      }
+      if (!files.length) return;
+      const url = URL.createObjectURL(zip(files));
+      const a = document.createElement('a');
+      a.href = url;
+      const d = new Date();
+      a.download = `approximates-drawings-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.zip`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      playSfx('submit');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Download the drawings';
+    }
+  }
+  $('download-btn').addEventListener('click', downloadDrawings);
+
   // ---------- Results ----------
   function updateResultsButtons() {
     $('again-btn').style.display = isHost() ? 'block' : 'none';
+    $('download-btn').hidden = ![...gallery.items.values()].some((it) => it.drawings.some((d) => d.strokes.length));
     const host = everyone().find((m) => m.id === state.hostId);
     $('results-wait').textContent = isHost() ? '' : `${host ? host.name : 'The host'} can start another game.`;
   }

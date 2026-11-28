@@ -32,6 +32,7 @@ Play it at **https://workmateshq.github.io/approximates/**, or jump straight int
 - Everyone draws the **same** prompt from the final deck, in one 60-second session.
 - All the drawings go up as a gallery. Everyone votes for **up to 3 favourites** (not their own) within 30 seconds.
 - Drawings with no votes are crumpled. The final ends on the podium.
+- **Take them home**: the results screen has **Download the drawings**, a zip of every drawing your browser saw as a labelled PNG (the prompt, who drew it, the round, and the winner's stamp).
 
 ### Scoring
 
