@@ -18,7 +18,7 @@ Play it at **https://workmateshq.github.io/approximates/**, or jump straight int
 1. **Writing (40 seconds)**: everyone writes one thing to draw, up to 70 characters. Stuck? **Give me an idea** picks one from the ideas jar. A blank prompt at time-up gets an idea from the jar too.
 2. **Dealing**: each prompt goes to two other players, in a ring. Player _i_ draws prompt _i_ + 1 first, then prompt _i_ + 2, so nobody draws their own and your two opponents are different people.
 3. **Drawing (60 seconds each, one at a time)**: draw the first prompt, then a "Next one!" card, then the second.
-   - Ten felt-tip colours (black, red, orange, yellow, green, blue, pink, brown, grey, light grey), a rubber and three nib sizes. **No undo**: commit to every line.
+   - Ten felt-tip colours (black, red, orange, yellow, green, blue, pink, brown, grey, light grey), a rainbow swatch that opens a colour picker for any colour you like (change it whenever), a rubber and three nib sizes. **No undo**: commit to every line.
    - **I'm done** hands your drawing in early. Whatever's on the page at zero is used.
    - Drafts go to the host every few seconds, so a dropped connection doesn't lose your drawing.
 4. **Matchups**: the prompts come up one at a time. The prompt is shown with who wrote it. Then drawing A replays stroke by stroke, then **OR**, then drawing B.
@@ -60,7 +60,7 @@ There is no game server. Approximates is peer-to-peer, so it runs on any static 
   - `drawing {round, step, strokes, done}`
   - `vote {matchup, choice: 'a' | 'b'}`, or `{matchup, choices: [...]}` in the final
   - `next {matchup}`, `nextRound {round}`, `skipIntro`, `rename`
-- **Drawings** are lists of strokes, `[colour, size, x0, y0, x1, y1, ...]`, on an 800×600 page ([`public/js/draw.js`](public/js/draw.js)). The host clamps and limits every drawing (800 strokes, 8000 points) and every prompt, and every screen escapes text before showing it.
+- **Drawings** are lists of strokes, `[colour, size, x0, y0, x1, y1, ...]` (the colour is a palette index, or `#rrggbb` from the picker), on an 800×600 page ([`public/js/draw.js`](public/js/draw.js)). The host clamps and limits every drawing (800 strokes, 8000 points) and every prompt, and every screen escapes text before showing it.
 - **Connections**: players connect over WebRTC with [PeerJS](https://peerjs.com/) ([`public/js/net.js`](public/js/net.js)). Big messages (drawings) are split into chunks. For networks that can't connect directly, add a TURN relay in [`public/js/config.js`](public/js/config.js).
 - **Audio**: one `AudioContext` with a sound-effect gain and toggle. The effects (whistle, pop, scribble, crumple, stamp) are synthesised in the browser; the podium golf clap is a recording ([`public/sound/golf-clap.mp3`](public/sound/golf-clap.mp3)). The announcer uses `speechSynthesis`.
 

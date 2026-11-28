@@ -27,6 +27,13 @@
 /* The rubber: pink, angled */
 .swatch.eraser { background: linear-gradient(135deg, #f6a5b8 0 55%, #8fb4e6 55%); border-radius: 9px; transform: rotate(-20deg) scale(0.9); width: 30px; }
 .swatch.eraser.on { transform: rotate(-20deg) scale(1); }
+/* Any colour: a rainbow wheel with your picked colour in the middle, and the native picker laid over it */
+.swatch.rainbow {
+  position: relative; overflow: hidden;
+  background: conic-gradient(#ff4d4d, #ffb84d, #f5e14a, #4fd16b, #4db8ff, #6b5cff, #e04dff, #ff4d4d);
+}
+.swatch.rainbow i { width: 44%; height: 44%; border-radius: 50%; background: var(--pick, #fff); box-shadow: 0 0 0 2px #fff; }
+.swatch.rainbow input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
 .size { background: transparent; }
 .size i { display: block; border-radius: 50%; background: var(--ink); }
 .size.on { background: rgba(31, 42, 68, 0.1); }
@@ -37,8 +44,8 @@
 @media (max-width: 640px) {
   .draw-paper { width: 100%; min-width: 0; }
   .draw-tools { gap: 8px; }
-  .draw-colours { gap: 4px; padding: 6px 8px; }
-  .swatch, .size { width: 26px; height: 26px; }
-  .swatch.eraser { width: 22px; }
+  .draw-colours { gap: 3px; padding: 6px 8px; }
+  .swatch, .size { width: 24px; height: 24px; }
+  .swatch.eraser { width: 20px; }
   #draw-done { width: 100%; }
 }

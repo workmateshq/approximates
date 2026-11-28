@@ -901,7 +901,7 @@
     return dr.pad;
   }
   function buildTools() {
-    $('draw-colours').replaceChildren(...Draw.PALETTE.map((c, i) => {
+    const swatches = Draw.PALETTE.map((c, i) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = `swatch${i === Draw.ERASER ? ' eraser' : ''}`;
@@ -911,7 +911,20 @@
       b.setAttribute('aria-label', Engine.COLOUR_NAMES[i]);
       b.addEventListener('click', () => { dr.pad.color = i; renderTools(); playSfx('pop'); });
       return b;
-    }));
+    });
+    // The rainbow: any colour you like. Tapping it opens the colour picker (the input covers the swatch, so
+    // it's a real tap on the picker, which Safari needs); whatever you pick is your pen until you change it.
+    const rainbow = document.createElement('label');
+    rainbow.className = 'swatch rainbow';
+    rainbow.title = 'Any colour';
+    rainbow.innerHTML = '<i aria-hidden="true"></i><input type="color" id="draw-custom" value="#7b3fe4" aria-label="Pick any colour">';
+    const pick = rainbow.querySelector('input');
+    const useCustom = () => { dr.pad.color = pick.value; renderTools(); };
+    pick.addEventListener('input', useCustom);
+    pick.addEventListener('change', useCustom);
+    pick.addEventListener('click', () => { useCustom(); playSfx('pop'); });
+    swatches.splice(Draw.ERASER, 0, rainbow);
+    $('draw-colours').replaceChildren(...swatches);
     $('draw-sizes').replaceChildren(...Draw.SIZES.map((z, i) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -926,7 +939,13 @@
     renderTools();
   }
   function renderTools() {
-    document.querySelectorAll('#draw-colours .swatch').forEach((b) => b.classList.toggle('on', Number(b.dataset.c) === dr.pad.color));
+    const custom = typeof dr.pad.color === 'string';
+    document.querySelectorAll('#draw-colours .swatch[data-c]').forEach((b) => b.classList.toggle('on', Number(b.dataset.c) === dr.pad.color));
+    const rainbow = document.querySelector('#draw-colours .rainbow');
+    if (rainbow) {
+      rainbow.classList.toggle('on', custom);
+      rainbow.style.setProperty('--pick', $('draw-custom').value);
+    }
     document.querySelectorAll('#draw-sizes .size').forEach((b) => b.classList.toggle('on', Number(b.dataset.z) === dr.pad.size));
   }
   // Drafts go to the host every few seconds while you draw, so a dropped connection doesn't lose everything.

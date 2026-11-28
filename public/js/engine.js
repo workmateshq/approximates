@@ -52,6 +52,7 @@
   const CANVAS_H = 600;
   // Black, red, orange, yellow, green, blue, pink, brown, grey, light grey; the last one is the eraser.
   const PALETTE = ['#1c1b19', '#d6332a', '#f07c1e', '#f2c12e', '#2f8f4e', '#2b5fb4', '#ee7fb0', '#8b5a2b', '#8a8580', '#d9d6d0', '#ffffff'];
+  const CUSTOM_COLOUR = /^#[0-9a-f]{6}$/i;
   const COLOUR_NAMES = ['Black', 'Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Pink', 'Brown', 'Grey', 'Light grey', 'Rubber'];
   const SIZES = [4, 10, 24];
   const MAX_STROKES = 800;
@@ -75,8 +76,11 @@
       if (out.length >= MAX_STROKES || points >= MAX_POINTS) break;
       if (!Array.isArray(s) || s.length < 4 || s.length % 2) continue;
       const [c, z] = s;
-      if (!Number.isInteger(c) || c < 0 || c >= PALETTE.length || !Number.isInteger(z) || z < 0 || z >= SIZES.length) continue;
-      const clean = [c, z];
+      // A palette colour by index, or a custom one from the rainbow picker as '#rrggbb'.
+      const custom = typeof c === 'string' && CUSTOM_COLOUR.test(c);
+      if (!custom && (!Number.isInteger(c) || c < 0 || c >= PALETTE.length)) continue;
+      if (!Number.isInteger(z) || z < 0 || z >= SIZES.length) continue;
+      const clean = [custom ? c.toLowerCase() : c, z];
       for (let i = 2; i + 1 < s.length && points < MAX_POINTS; i += 2) {
         const x = Math.round(Number(s[i]));
         const y = Math.round(Number(s[i + 1]));

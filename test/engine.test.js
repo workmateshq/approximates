@@ -298,3 +298,8 @@ test('solo practice: draw your prompt twice, judge your own attempts, no points'
   assert.deepEqual(shown.drawings.map((d) => d.points), [0, 0]);
   assert.equal(ctx.room.totals.get('p1').total, 0);
 });
+
+test('the rainbow picker: custom #rrggbb colours are kept, anything else is dropped', () => {
+  assert.deepEqual(sanitizeDrawing([['#7B3FE4', 1, 1, 1, 2, 2]]), [['#7b3fe4', 1, 1, 1, 2, 2]]);
+  assert.deepEqual(sanitizeDrawing([['red', 1, 1, 1, 2, 2], ['#12345', 0, 1, 1], ['url(x)', 0, 1, 1]]), []);
+});

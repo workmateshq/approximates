@@ -30,7 +30,7 @@
   function strokeStyle(ctx, s) {
     const eraser = s[0] === ERASER;
     ctx.globalCompositeOperation = eraser ? 'destination-out' : 'source-over';
-    ctx.strokeStyle = eraser ? '#000' : PALETTE[s[0]];
+    ctx.strokeStyle = eraser ? '#000' : typeof s[0] === 'string' ? s[0] : PALETTE[s[0]];
     ctx.fillStyle = ctx.strokeStyle;
     ctx.lineWidth = SIZES[s[1]];
   }
