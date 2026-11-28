@@ -20,7 +20,8 @@
 })(typeof self !== 'undefined' ? self : this, (Ideas) => {
   const TICK_RATE = 10; // phase checks per second
   const MAX_PLAYERS = 8;
-  const MIN_PLAYERS = 3; // two artists and someone to vote
+  const MIN_PLAYERS = 1; // solo works, as practice
+  const SCORING_PLAYERS = 3; // two artists and someone to vote; fewer is practice (no points)
   const ROUNDS = 3; // round 3 is the final
   const PROMPT_SECONDS = 40; // write a prompt for someone else
   const DRAW_SECONDS = 90; // per drawing
@@ -99,13 +100,13 @@
 
   // The deal: player i (of N) writes prompt i, and draws prompt i+1 first and prompt i+2 second (mod N). So
   // nobody draws their own prompt, every prompt has two artists, and your two opponents are different people.
-  // With fewer than 3 players (testing) everyone draws just the next prompt along. Returns
+  // With fewer than 3 (practice) everyone draws the next prompt along twice: solo, that's your own. Returns
   // { [playerId]: [promptIndex, ...] } in drawing order.
   function ringDeal(playerIds) {
     const n = playerIds.length;
     const deal = {};
     playerIds.forEach((id, i) => {
-      deal[id] = n >= 3 ? [(i + 1) % n, (i + 2) % n] : [(i + 1) % n];
+      deal[id] = n >= 3 ? [(i + 1) % n, (i + 2) % n] : [(i + 1) % n, (i + 1) % n];
     });
     return deal;
   }
@@ -443,7 +444,7 @@
       if (msg.step !== undefined && msg.step !== this.drawStep) return false;
       const p = this.promptFor(id, this.drawStep);
       if (p === undefined || !this.members.has(id)) return false;
-      if (msg.strokes !== undefined) this.drawings.set(`${p}:${id}`, sanitizeDrawing(msg.strokes));
+      if (msg.strokes !== undefined) this.drawings.set(`${p}:${id}:${this.drawStep}`, sanitizeDrawing(msg.strokes));
       if (msg.done === true && !this.drawn.has(id)) {
         this.drawn.add(id);
         if (this.allDrawn()) this.afterDrawing();
@@ -474,14 +475,18 @@
     // same seat. The final is one matchup with everyone's drawing.
     beginMatchups() {
       const order = Ideas.shuffledIndexes(this.prompts.length, this.random);
+      // Practice (under 3 players): the same artist has two attempts at a prompt, and nobody scores.
+      const practice = this.order.length < SCORING_PLAYERS;
       this.matchups = order.map((pi) => {
-        const artists = this.order.filter((id) => (this.deal[id] || []).includes(pi));
-        const drawings = Ideas.shuffledIndexes(artists.length, this.random).map((k) => {
-          const author = artists[k];
-          const strokes = this.drawings.get(`${pi}:${author}`) || [];
-          return { author, strokes, empty: !strokes.length, voters: [] };
+        const entries = [];
+        this.order.forEach((id) => (this.deal[id] || []).forEach((q, k) => { if (q === pi) entries.push({ author: id, step: k + 1 }); }));
+        const repeat = new Set(entries.map((e) => e.author)).size < entries.length;
+        const drawings = Ideas.shuffledIndexes(entries.length, this.random).map((k) => {
+          const { author, step } = entries[k];
+          const strokes = this.drawings.get(`${pi}:${author}:${step}`) || [];
+          return { author, attempt: repeat ? step : null, strokes, empty: !strokes.length, voters: [] };
         });
-        return { prompt: pi, final: this.isFinal, drawings, votes: new Map(), result: null };
+        return { prompt: pi, final: this.isFinal, practice, drawings, votes: new Map(), result: null };
       }).filter((m) => m.drawings.length);
       this.phase = 'matchup';
       this.beginMatchup(0);
@@ -506,7 +511,10 @@
       const m = this.matchup;
       if (!m) return [];
       const artists = new Set(m.drawings.map((d) => d.author));
-      return [...this.members.keys()].filter((id) => (m.final ? m.drawings.some((d) => d.author !== id) : !artists.has(id)));
+      const voters = [...this.members.keys()].filter((id) => (m.final ? m.drawings.some((d) => d.author !== id) : !artists.has(id)));
+      // Solo practice: you judge your own two attempts.
+      if (!voters.length && m.practice && !m.final && m.drawings.length > 1) return [...this.members.keys()];
+      return voters;
     }
 
     openVote() {
@@ -556,9 +564,13 @@
       const counts = m.drawings.map((d) => d.voters.length);
       const practice = !m.votes.size;
       const scored = scoreMatchup(counts, this.round, { sweepable: !m.final });
+      if (m.practice) {
+        scored.points = scored.points.map(() => 0);
+        scored.cleanSweep = false;
+      }
       const winners = practice ? [] : scored.winners;
       const prompt = this.prompts[m.prompt];
-      const writerPoints = !m.final && !practice && prompt && prompt.writer && !prompt.auto && isClose(counts) ? WRITER_BONUS * this.round : 0;
+      const writerPoints = !m.final && !practice && !m.practice && prompt && prompt.writer && !prompt.auto && isClose(counts) ? WRITER_BONUS * this.round : 0;
       m.result = { points: scored.points, winners, cleanSweep: scored.cleanSweep, practice, writerPoints };
       m.drawings.forEach((d, i) => {
         const t = this.totals.get(d.author);
@@ -711,6 +723,7 @@
           empty: d.empty,
           voters: (revealed ? d.voters : live.get(i)).map((v) => this.memberInfo(v)),
           author: revealed ? this.memberInfo(d.author) : null,
+          attempt: revealed ? d.attempt : null,
           // Your own drawing is marked for you (you can't vote for it); the client matches this to its id.
           authorId: m.final ? d.author : null,
           points: revealed ? m.result.points[i] : null,
@@ -722,6 +735,7 @@
         ready: revealed ? [...this.ready] : [],
         cleanSweep: revealed ? m.result.cleanSweep : null,
         practice: revealed ? !!m.result.practice : null,
+        friendly: !!m.practice, // fewer than 3 players: no points
         writerPoints: revealed ? m.result.writerPoints : null,
       };
     }
@@ -804,6 +818,7 @@
     TICK_RATE,
     MAX_PLAYERS,
     MIN_PLAYERS,
+    SCORING_PLAYERS,
     ROUNDS,
     PROMPT_SECONDS,
     DRAW_SECONDS,

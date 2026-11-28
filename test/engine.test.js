@@ -94,12 +94,11 @@ test('scoring: votes x 100 x round, a clean-sweep bonus, a close fight', () => {
   assert.equal(isClose([3, 1]), false);
 });
 
-test(`needs ${MIN_PLAYERS} players`, () => {
+test('starting: solo is allowed (practice)', () => {
+  assert.equal(MIN_PLAYERS, 1);
   const ctx = makeRoom();
   ctx.room.join('p1', 'A');
-  ctx.room.join('p2', 'B');
-  assert.equal(ctx.room.start('p1'), false);
-  ctx.room.join('p3', 'C');
+  assert.equal(ctx.room.start('p2'), false, 'only the host starts');
   assert.ok(ctx.room.start('p1'));
   assert.equal(ctx.room.phase, 'prompt');
   assert.equal(ctx.room.phaseMs, PROMPT_SECONDS * 1000);
@@ -259,4 +258,37 @@ test('the intro (host can skip) and the final intro', () => {
   assert.ok(ctx.room.input('p1', { type: 'skipIntro' }));
   assert.equal(ctx.room.phase, 'prompt');
   assert.ok(NEXT_ROUND_SECONDS > 0);
+});
+
+test('solo practice: draw your prompt twice, judge your own attempts, no points', () => {
+  assert.deepEqual(ringDeal(['p1']), { p1: [0, 0] });
+  assert.deepEqual(ringDeal(['p1', 'p2']), { p1: [1, 1], p2: [0, 0] });
+  const ctx = makeRoom();
+  ctx.room.join('p1', 'A');
+  ctx.room.start('p1', { intro: false });
+  ctx.room.input('p1', { type: 'prompt', round: 1, text: 'A sad robot', done: true });
+  assert.equal(ctx.room.phase, 'draw');
+  assert.equal(ctx.room.drawSteps, 2);
+  ctx.room.input('p1', { type: 'drawing', round: 1, step: 1, strokes: [[0, 0, 1, 1, 50, 50]], done: true });
+  assert.equal(ctx.room.phase, 'between');
+  ctx.advance(NEXT_DRAWING_MS + 50);
+  assert.equal(ctx.room.phase, 'draw');
+  ctx.room.input('p1', { type: 'drawing', round: 1, step: 2, strokes: [[1, 1, 9, 9, 90, 90], [2, 0, 5, 5, 6, 6]], done: true });
+  assert.equal(ctx.room.phase, 'matchup');
+  assert.equal(ctx.room.matchups.length, 1);
+  const m = ctx.room.matchups[0];
+  assert.equal(m.drawings.length, 2);
+  assert.deepEqual(m.drawings.map((d) => d.attempt).sort(), [1, 2]);
+  assert.ok(m.drawings.every((d) => !d.empty), 'both attempts kept');
+  ctx.advance(SHOW_MS + 50);
+  assert.equal(ctx.room.step, 'vote');
+  assert.deepEqual(ctx.room.eligibleVoters(), ['p1'], 'you judge yourself');
+  ctx.room.input('p1', { type: 'vote', matchup: 0, choice: 'b' });
+  ctx.advance(VOTE_SECONDS * 1000);
+  assert.equal(ctx.room.step, 'reveal');
+  const shown = ctx.last('phase').data.matchup;
+  assert.equal(shown.friendly, true);
+  assert.deepEqual(shown.drawings.map((d) => d.winner), [false, true], 'the pick still wins (stamp and crumple)');
+  assert.deepEqual(shown.drawings.map((d) => d.points), [0, 0]);
+  assert.equal(ctx.room.totals.get('p1').total, 0);
 });

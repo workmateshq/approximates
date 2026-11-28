@@ -35,7 +35,7 @@ body {
   overflow-x: hidden;
   background-color: var(--bg);
   background-image:
-    linear-gradient(90deg, transparent 58px, rgba(214, 51, 42, 0.32) 58px, rgba(214, 51, 42, 0.32) 60px, transparent 60px),
+    linear-gradient(90deg, transparent 51px, rgba(214, 51, 42, 0.36) 51px, rgba(214, 51, 42, 0.36) 54px, transparent 54px),
     linear-gradient(var(--grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size: 100% 100%, 26px 26px, 26px 26px;
@@ -45,15 +45,10 @@ body {
 body.in-game { padding-top: 12px; }
 body.in-game header { display: none; }
 
-/* ---------- Header: the word, with the x in red pen, and a circled ≈ ---------- */
+/* ---------- Header ---------- */
 header { text-align: center; margin-bottom: 22px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-#logo { display: inline-flex; align-items: center; gap: 10px; line-height: 1; }
-.logo-word { font-family: var(--ui); font-weight: 900; font-size: clamp(40px, 8vw, 62px); letter-spacing: -0.045em; color: var(--ink); }
-.logo-x { font-family: var(--hand); font-weight: 400; color: var(--red); display: inline-block; transform: rotate(-8deg) translateY(2px); font-size: 1.12em; margin: 0 0.02em; }
-.logo-approx {
-  display: grid; place-items: center; width: 1.2em; height: 1.2em; font-size: clamp(30px, 6vw, 44px); font-weight: 900; color: var(--red);
-  border-radius: 50%; box-shadow: inset 0 0 0 3px var(--red); transform: rotate(-10deg);
-}
+#logo { line-height: 0; }
+.logo-img { display: block; width: min(420px, 84vw); height: auto; }
 .subtitle { font-family: var(--hand); font-size: 21px; font-weight: 400; color: var(--blue); }
 
 /* ---------- Panels and buttons ---------- */

@@ -987,7 +987,9 @@
     $('draw-done').disabled = dr.done;
     $('draw-done').textContent = dr.done ? 'Done ✓' : "I'm done";
     $('draw-help').innerHTML = !prompt ? 'The artists are at work. Get ready to vote.'
-      : dr.done ? '<b>Done!</b> Waiting for everyone else...' : 'No undo. Commit to every line.';
+      : dr.done ? '<b>Done!</b> Waiting for everyone else...'
+        : p.drawSteps === 2 && (p.players || []).length < Engine.SCORING_PLAYERS ? (p.drawStep === 1 ? 'Practice: you get two attempts at this one. No undo.' : 'Attempt 2: same prompt, draw it again. No undo.')
+          : 'No undo. Commit to every line.';
     readyPills($('draw-ready'), Object.keys(p.assigned || {}), p.done);
   }
   function hideDraw() {
@@ -1058,7 +1060,7 @@
 
   function buildMatchup(p, m) {
     $('mu-count').innerHTML = m.final ? `The final · round <b>${p.round}</b>` : `Round <b>${p.round}</b> · ${m.index + 1} of ${m.count}`;
-    $('mu-by').textContent = m.writer ? (m.writer.id === state.playerId ? 'You asked them to draw' : `${m.writer.name} asked them to draw`) : (m.final ? 'Everyone drew' : 'From the ideas jar');
+    $('mu-by').textContent = m.writer ? (m.writer.id === state.playerId ? (isArtist(m) ? 'Your own prompt' : 'You asked them to draw') : `${m.writer.name} asked them to draw`) : (m.final ? 'Everyone drew' : 'From the ideas jar');
     $('mu-by').style.setProperty('--pc', m.writer ? m.writer.color : '');
     $('mu-prompt-text').textContent = m.prompt;
     const box = $('mu-drawings');
@@ -1145,14 +1147,15 @@
     const voting = canVote(m) && !(m.voted || []).includes(state.playerId);
     fs.forEach((f, i) => { f.disabled = !voting || i === mine; });
     $('mu-title').textContent = m.final ? 'Pick your favourites!' : 'Vote!';
-    if (isArtist(m)) $('mu-help').textContent = "That's your drawing up there. Sit tight while the others vote!";
+    if (isArtist(m) && canVote(m)) $('mu-help').textContent = 'Both attempts are yours. Which one is closer?';
+    else if (isArtist(m)) $('mu-help').textContent = "That's your drawing up there. Sit tight while the others vote!";
     else if (!canVote(m)) $('mu-help').textContent = 'Watch the votes come in...';
     else if (m.final) $('mu-help').textContent = `Pick up to ${m.picks} favourites (not your own), then cast your votes.`;
     else $('mu-help').textContent = 'Tap the better drawing!';
     $('mu-cast').hidden = !(m.final && voting);
     $('mu-cast').disabled = true;
     hush();
-    announce(isArtist(m) ? 'Your drawing is up. The others are voting.' : m.final ? `Pick up to ${m.picks} favourites.` : 'Vote for the better drawing.');
+    announce(isArtist(m) && canVote(m) ? 'Pick your closer attempt.' : isArtist(m) ? 'Your drawing is up. The others are voting.' : m.final ? `Pick up to ${m.picks} favourites.` : 'Vote for the better drawing.');
   }
 
   function pick(i) {
@@ -1217,7 +1220,7 @@
       const f = fs[i];
       if (!f) return;
       const who = d.author;
-      f.querySelector('.frame-author').innerHTML = who ? `${avatarImg(who.name, 'author-av', who.color)}<span>${esc(who.id === state.playerId ? 'You' : who.name)}</span>` : '';
+      f.querySelector('.frame-author').innerHTML = who ? `${avatarImg(who.name, 'author-av', who.color)}<span>${esc(who.id === state.playerId ? 'You' : who.name)}${d.attempt ? ` · attempt ${d.attempt}` : ''}</span>` : '';
       f.style.setProperty('--pc', who ? who.color : '#888');
       f.querySelector('.frame-points').textContent = d.points ? `+${d.points}` : '';
     });
@@ -1242,7 +1245,11 @@
     });
     // Banners: a clean sweep, the writer's close-fight bonus, or practice.
     const notes = [];
-    if (m.practice) notes.push('Nobody voted. No points this time.');
+    if (m.practice) notes.push(m.friendly ? 'Practice: nobody to vote, no points.' : 'Nobody voted. No points this time.');
+    else if (m.friendly) {
+      const short = Engine.SCORING_PLAYERS - ((state.phase && state.phase.players) || []).length;
+      notes.push(`Practice round: no points. Invite ${short > 1 ? `${short} more mates` : 'one more mate'} to play for real.`);
+    }
     if (m.cleanSweep) notes.push(`Clean sweep! +${Engine.CLEAN_SWEEP_BONUS} bonus.`);
     if (m.writerPoints && m.writer) notes.push(`A close one! +${m.writerPoints} for ${m.writer.id === state.playerId ? 'you' : m.writer.name}, for a great prompt.`);
     later(k * 2600, () => {

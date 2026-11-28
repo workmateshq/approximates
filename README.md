@@ -8,7 +8,8 @@ Play it at **https://workmateshq.github.io/approximates/**, or jump straight int
 
 - **Players and the crowd**: the first 8 people in a room get the P1–P8 seats. Everyone after that joins the **crowd**, and so does anyone who arrives mid-game. The crowd votes but doesn't write or draw.
 - **Names**: everybody picks their own name (up to 16 characters) the first time they create or join a room. It's remembered on that device. Click your own lobby tile to change it.
-- **Starting**: you need at least 3 players (two artists and someone to vote). The host presses start.
+- **Starting**: the host presses start. Scoring games need at least 3 players (two artists and someone to vote).
+- **Practice (1 or 2 players)**: you draw the same prompt twice (solo, it's your own prompt; with 2, it's your mate's), then pick the closer attempt (solo) or your mate judges them. The stamp and the crumple still happen, but nobody scores.
 - **Look**: a squared maths exercise book, with navy biro, a red margin line and the teacher's red pen.
 - **Intro**: every game opens with a "How to play" screen. The host can skip it. A voiceover plays if `public/sound/intro-vo.mp3` exists; the same goes for the final's intro (`final-round-vo.mp3`).
 
@@ -101,7 +102,7 @@ The tests cover the ring deal, prompt and drawing sanitising, scoring (clean swe
 | `?debug&prompt=10` | 10-second writing clock |
 | `&draw=15` | 15-second drawing clock |
 | `&nointro` | Skip the intros |
-| `&min=2` | Allow starting with fewer players |
+| `&min=3` | Require at least that many players to start |
 | `&nofinal` | Play without the final |
 
 ## Deploy
