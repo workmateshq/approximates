@@ -38,7 +38,7 @@
   .draw-paper { width: 100%; min-width: 0; }
   .draw-tools { gap: 8px; }
   .draw-colours { gap: 4px; padding: 6px 8px; }
-  .swatch, .size { width: 28px; height: 28px; }
-  .swatch.eraser { width: 24px; }
+  .swatch, .size { width: 26px; height: 26px; }
+  .swatch.eraser { width: 22px; }
   #draw-done { width: 100%; }
 }

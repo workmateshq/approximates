@@ -205,7 +205,13 @@ test('a whole game: 2 rounds, the final (one shared prompt, everyone\'s drawing,
     drawAll(ctx, 4);
     while (ctx.room.phase === 'matchup') ctx.advance(30000);
     assert.equal(ctx.room.phase, 'standings');
-    ids(4).forEach((id) => ctx.room.input(id, { type: 'nextRound', round: r }));
+    if (r === 1) ids(4).forEach((id) => ctx.room.input(id, { type: 'nextRound', round: r }));
+    else {
+      // Nobody presses ready: the clock starts the next round with everyone still in it.
+      ctx.room.input('p1', { type: 'nextRound', round: r });
+      ctx.advance(NEXT_ROUND_SECONDS * 1000 + 50);
+      assert.deepEqual(ctx.room.order, ids(4), 'nobody sits out');
+    }
   }
   assert.equal(ctx.room.round, 3);
   assert.equal(ctx.room.phase, 'draw', 'the final skips writing');

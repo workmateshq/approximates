@@ -1150,12 +1150,12 @@
     if (isArtist(m) && canVote(m)) $('mu-help').textContent = 'Both attempts are yours. Which one is closer?';
     else if (isArtist(m)) $('mu-help').textContent = "That's your drawing up there. Sit tight while the others vote!";
     else if (!canVote(m)) $('mu-help').textContent = 'Watch the votes come in...';
-    else if (m.final) $('mu-help').textContent = `Pick up to ${m.picks} favourites (not your own), then cast your votes.`;
+    else if (m.final) $('mu-help').textContent = m.picks === 1 ? 'Pick your favourite (not your own), then cast your vote.' : `Pick up to ${m.picks} favourites (not your own), then cast your votes.`;
     else $('mu-help').textContent = 'Tap the better drawing!';
     $('mu-cast').hidden = !(m.final && voting);
     $('mu-cast').disabled = true;
     hush();
-    announce(isArtist(m) && canVote(m) ? 'Pick your closer attempt.' : isArtist(m) ? 'Your drawing is up. The others are voting.' : m.final ? `Pick up to ${m.picks} favourites.` : 'Vote for the better drawing.');
+    announce(isArtist(m) && canVote(m) ? 'Pick your closer attempt.' : isArtist(m) ? 'Your drawing is up. The others are voting.' : m.final ? (m.picks === 1 ? 'Pick your favourite.' : `Pick up to ${m.picks} favourites.`) : 'Vote for the better drawing.');
   }
 
   function pick(i) {
@@ -1205,6 +1205,53 @@
     });
   }
 
+  // Creases for a crumpled page: random folds (a dark valley with a light ridge beside it) and shaded facets
+  // between them, in three layers that appear as the paper is screwed up tighter.
+  function creaseSvg(folds) {
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const edge = () => {
+      const side = Math.floor(Math.random() * 4);
+      const t = rnd(0, 1);
+      return side === 0 ? [t * 800, 0] : side === 1 ? [800, t * 600] : side === 2 ? [t * 800, 600] : [0, t * 600];
+    };
+    let facets = '';
+    let lines = '';
+    for (let f = 0; f < folds; f++) {
+      const [x0, y0] = edge();
+      const [x1, y1] = edge();
+      const pts = [[x0, y0]];
+      const steps = 2 + Math.floor(Math.random() * 3);
+      for (let j = 1; j < steps; j++) {
+        const t = j / steps;
+        pts.push([x0 + (x1 - x0) * t + rnd(-60, 60), y0 + (y1 - y0) * t + rnd(-60, 60)]);
+      }
+      pts.push([x1, y1]);
+      const d = pts.map(([x, y]) => `${x.toFixed(0)},${y.toFixed(0)}`).join(' ');
+      const off = pts.map(([x, y]) => `${(x + 5).toFixed(0)},${(y + 5).toFixed(0)}`).join(' ');
+      // A facet: a sliver off the fold, in shadow or catching the light.
+      const [ax, ay] = pts[Math.floor(Math.random() * pts.length)];
+      const [bx, by] = pts[Math.min(pts.length - 1, 1 + Math.floor(Math.random() * (pts.length - 1)))];
+      const cx = (ax + bx) / 2 + rnd(-220, 220);
+      const cy = (ay + by) / 2 + rnd(-170, 170);
+      facets += Math.random() < 0.6
+        ? `<polygon points="${ax.toFixed(0)},${ay.toFixed(0)} ${bx.toFixed(0)},${by.toFixed(0)} ${cx.toFixed(0)},${cy.toFixed(0)}" fill="rgba(31,42,68,${rnd(0.08, 0.22).toFixed(2)})"/>`
+        : `<polygon points="${ax.toFixed(0)},${ay.toFixed(0)} ${bx.toFixed(0)},${by.toFixed(0)} ${cx.toFixed(0)},${cy.toFixed(0)}" fill="rgba(255,255,255,${rnd(0.35, 0.6).toFixed(2)})"/>`;
+      lines += `<polyline points="${off}" fill="none" stroke="rgba(255,255,255,0.95)" stroke-width="5" stroke-linejoin="round"/>`
+        + `<polyline points="${d}" fill="none" stroke="rgba(31,42,68,${rnd(0.35, 0.6).toFixed(2)})" stroke-width="${rnd(3, 5.5).toFixed(1)}" stroke-linejoin="round"/>`;
+    }
+    return `<svg viewBox="0 0 800 600" preserveAspectRatio="none" aria-hidden="true">${facets}${lines}</svg>`;
+  }
+  function addCreases(paper) {
+    if (!paper) return;
+    paper.querySelectorAll('.creases').forEach((c) => c.remove());
+    [5, 6, 8].forEach((n, i) => {
+      const layer = document.createElement('span');
+      layer.className = `creases c${i + 1}`;
+      layer.innerHTML = creaseSvg(n);
+      paper.append(layer);
+    });
+  }
+
   // The reveal: who drew what, the points, an "X wins!" stamp for the winner, and the loser crumpled up.
   function runReveal(m) {
     clearMuTimers();
@@ -1246,7 +1293,10 @@
     const losers = m.practice ? [] : m.final ? m.drawings.map((d, i) => (!d.voters.length ? i : -1)).filter((i) => i >= 0)
       : tie ? [] : m.drawings.map((_, i) => i).filter((i) => !winners.includes(i));
     later(k * 1900, () => {
-      losers.forEach((i) => fs[i].classList.add(k ? 'crumple' : 'crumpled'));
+      losers.forEach((i) => {
+        if (k) addCreases(fs[i].querySelector('.paper'));
+        fs[i].classList.add(k ? 'crumple' : 'crumpled');
+      });
       if (losers.length && k) playSfx('crumple');
     });
     // Banners: a clean sweep, the writer's close-fight bonus, or practice.
@@ -1329,15 +1379,12 @@
     const btn = $('next-round-btn');
     btn.hidden = !amPlayer;
     btn.disabled = imIn;
-    btn.textContent = imIn ? "You're in ✓" : 'Play next round';
+    btn.textContent = imIn ? 'Ready ✓' : "I'm ready";
     const tick = () => {
       if (state.phase !== p) return clearInterval(nextRoundTimer);
       const secs = Math.max(0, Math.ceil((p.standingsEndsAt - net.hostNow()) / 1000));
       const waiting = p.nextPlayers.length - ready.length;
-      const who = `${ready.length} of ${p.nextPlayers.length} in`;
-      $('next-round-status').innerHTML = amPlayer && !imIn
-        ? `${who} · <b>${secs}s</b> to opt in, or you sit out the rest`
-        : `${who} · starts in <b>${secs}s</b>${waiting ? ` or when the other ${waiting === 1 ? 'player is' : `${waiting} players are`} in` : ''}`;
+      $('next-round-status').innerHTML = `${ready.length} of ${p.nextPlayers.length} ready · starts in <b>${secs}s</b>${waiting ? ' or when everyone is ready' : ''}`;
     };
     tick();
     nextRoundTimer = setInterval(tick, 250);
@@ -1446,7 +1493,7 @@
 
 
   if (DEBUG) {
-    window.__approximatesDebug = { state, net, getAudioCtx, mu, dr, wr, Draw, get podiumSounds() { return podiumSounds; } };
+    window.__approximatesDebug = { state, net, getAudioCtx, mu, dr, wr, Draw, addCreases, get podiumSounds() { return podiumSounds; } };
     $('debug-info').hidden = false;
     setInterval(() => { $('debug-info').textContent = `${state.playerId ? state.playerId.slice(-6) : '-'} ${state.phase ? state.phase.phase : '-'} r${state.phase ? state.phase.round || 0 : 0}`; }, 500);
   }

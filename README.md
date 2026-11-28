@@ -18,14 +18,14 @@ Play it at **https://workmateshq.github.io/approximates/**, or jump straight int
 1. **Writing (40 seconds)**: everyone writes one thing to draw, up to 70 characters. Stuck? **Give me an idea** picks one from the ideas jar. A blank prompt at time-up gets an idea from the jar too.
 2. **Dealing**: each prompt goes to two other players, in a ring. Player _i_ draws prompt _i_ + 1 first, then prompt _i_ + 2, so nobody draws their own and your two opponents are different people.
 3. **Drawing (60 seconds each, one at a time)**: draw the first prompt, then a "Next one!" card, then the second.
-   - Six felt-tip colours, a rubber and three nib sizes. **No undo**: commit to every line.
+   - Ten felt-tip colours (black, red, orange, yellow, green, blue, pink, brown, grey, light grey), a rubber and three nib sizes. **No undo**: commit to every line.
    - **I'm done** hands your drawing in early. Whatever's on the page at zero is used.
    - Drafts go to the host every few seconds, so a dropped connection doesn't lose your drawing.
 4. **Matchups**: the prompts come up one at a time. The prompt is shown with who wrote it. Then drawing A replays stroke by stroke, then **OR**, then drawing B.
 5. **Voting (15 seconds)**: everyone except the two artists votes, including the prompt's writer and the crowd. Voters' faces appear under the drawing they picked.
 6. **The reveal**: the artists are named. The winner is stamped in green with their name (**"Zak wins!"**), and the loser is crumpled into a ball and tossed off the screen. A tie gets **Dead heat** and nobody is crumpled. In solo practice it's **"Attempt 2 wins!"**.
    - Then there's time to talk it over. Players press **Continue**: the host moves everyone on at once; anyone else is marked ready, and the matchup moves on when everyone is ready (or after 20 seconds).
-7. **Scoreboard**: after each round, each player presses **Play next round**. The next round starts when everyone has opted in, or after 30 seconds with whoever did.
+7. **Scoreboard**: after each round, everyone still in the room plays on. Pressing **I'm ready** starts the next round early once everyone has; otherwise it starts after 30 seconds.
 
 ### Round 3: the final
 

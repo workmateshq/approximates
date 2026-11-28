@@ -9,7 +9,7 @@
 // Round 3 (the final): everyone draws the same prompt (one session), all the drawings go up together, and
 // everyone picks up to 3 favourites (not their own).
 // Points = votes received x 100 x round; a clean sweep (every vote) earns a bonus, and a prompt's writer earns
-// a bonus when its matchup is close. After rounds 1 and 2 a scoreboard waits for players to opt in.
+// a bonus when its matchup is close. After rounds 1 and 2 a scoreboard; everyone plays on (all ready starts it early).
 //
 // Runs in the host's browser (window.ApproximatesEngine) and in Node for tests (require). It knows nothing
 // about networking: the caller supplies broadcast(event, data) and send(playerId, event, data). Every deadline
@@ -50,9 +50,9 @@
   // Drawings: strokes on an 800 x 600 page, each [colour, size, x0, y0, x1, y1, ...] in whole pixels.
   const CANVAS_W = 800;
   const CANVAS_H = 600;
-  // Black, red, orange, yellow, green, blue, pink, brown, grey; the last one is the eraser.
-  const PALETTE = ['#1c1b19', '#d6332a', '#f07c1e', '#f2c12e', '#2f8f4e', '#2b5fb4', '#ee7fb0', '#8b5a2b', '#8a8580', '#ffffff'];
-  const COLOUR_NAMES = ['Black', 'Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Pink', 'Brown', 'Grey', 'Rubber'];
+  // Black, red, orange, yellow, green, blue, pink, brown, grey, light grey; the last one is the eraser.
+  const PALETTE = ['#1c1b19', '#d6332a', '#f07c1e', '#f2c12e', '#2f8f4e', '#2b5fb4', '#ee7fb0', '#8b5a2b', '#8a8580', '#d9d6d0', '#ffffff'];
+  const COLOUR_NAMES = ['Black', 'Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Pink', 'Brown', 'Grey', 'Light grey', 'Rubber'];
   const SIZES = [4, 10, 24];
   const MAX_STROKES = 800;
   const MAX_POINTS = 8000; // points across a whole drawing
@@ -316,7 +316,7 @@
      *   { type: 'vote', matchup, choice: 'a'|'b' } vote in a head-to-head (not your own).
      *   { type: 'vote', matchup, choices: [index, ...] } the final: up to 3 drawings (not your own).
      *   { type: 'next', matchup } Continue at a reveal: the host moves on at once; anyone else is marked ready.
-     *   { type: 'nextRound', round } opt in to the next round from the scoreboard.
+     *   { type: 'nextRound', round } ready for the next round (it starts when everyone is, or on time).
      */
     input(id, msg) {
       if (msg && msg.type === 'rename') return this.rename(id, msg.name);
@@ -644,7 +644,8 @@
     }
 
     startNextRound() {
-      const going = this.nextRoundPlayers().filter((id) => this.nextReady.has(id));
+      // Everyone still here plays on; "ready" only starts it sooner.
+      const going = this.nextRoundPlayers();
       if (!going.length) return this.endGame();
       this.order = going;
       if (this.finalRound && this.round + 1 === ROUNDS && this.introLength('final') > 0) this.beginIntro('final');
