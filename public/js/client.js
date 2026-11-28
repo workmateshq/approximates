@@ -1571,7 +1571,7 @@
     if (!items.length) return;
     const btn = $('download-btn');
     btn.disabled = true;
-    btn.textContent = 'Packing up the drawings...';
+    $('download-label').textContent = 'Packing up the drawings...';
     try {
       const clean = (t) => t.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 50);
       const files = [];
@@ -1597,7 +1597,7 @@
       playSfx('submit');
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Download the drawings';
+      $('download-label').textContent = 'Download the drawings (zip)';
     }
   }
   $('download-btn').addEventListener('click', downloadDrawings);
