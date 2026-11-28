@@ -44,7 +44,7 @@
     <p class="hint" id="connecting-hint" style="display:none;">Connecting...</p>
 
     <div id="room-view" style="display:none;">
-      <p class="rules-line">Practise solo or play with 3 to 8 mates. Write something to draw, draw your mates' ideas in 90 seconds, and the room votes for the <b>closest enough</b>.</p>
+      <p class="rules-line">Practise solo or play with 3 to 8 mates. Write something to draw, draw your mates' ideas in 60 seconds, and the room votes for the <b>closest enough</b>.</p>
       <button class="btn" id="start-btn">Start game</button>
       <button class="btn yellow" id="rejoin-btn" style="display:none;">Back to the show</button>
       <p class="wait-msg" id="wait-msg"></p>
@@ -101,11 +101,11 @@
       <div class="ready-row" id="prompt-ready"></div>
     </div>
 
-    <!-- Drawing: one prompt at a time, 90 seconds each -->
+    <!-- Drawing: one prompt at a time, 60 seconds each -->
     <div class="phase-view draw-view" id="draw-view" hidden>
       <div class="phase-head">
         <div class="phase-round" id="draw-round"></div>
-        <div class="phase-clock" id="draw-clock" aria-live="off">90</div>
+        <div class="phase-clock" id="draw-clock" aria-live="off">60</div>
       </div>
       <div class="draw-card" id="draw-card">
         <p class="draw-prompt"><span class="draw-kicker">Draw</span> <span id="draw-prompt-text"></span></p>

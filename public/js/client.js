@@ -195,7 +195,7 @@
       tone(t + 0.75, 'sine', 160, 70, 0.18, 0.35, 0.003);
       noise(t + 0.75, 0.08, 'lowpass', 700, 0.25, 1);
     },
-    // A rubber stamp: CLOSE ENOUGH! A low thump with a papery slap.
+    // A rubber stamp on the winner. A low thump with a papery slap.
     stamp() {
       const t = ac.currentTime;
       tone(t, 'sine', 120, 50, 0.22, 0.6, 0.002);
@@ -746,7 +746,7 @@
       title: 'Approximates',
       rules: [
         [1.5, 'Write something for someone else to draw. You get 40 seconds.'],
-        [5.0, 'Then draw what you\'re given: two drawings, 90 seconds each. No undo.'],
+        [5.0, 'Then draw what you\'re given: two drawings, 60 seconds each. No undo.'],
         [9.0, 'The drawings go head to head, and everyone else votes for the best one.'],
         [13.0, 'The winner is close enough. The loser gets crumpled up.'],
         [17.0, 'Votes are points. Round 2 counts double, and the final triple.'],
@@ -850,7 +850,7 @@
     $('prompt-done').textContent = wr.done ? 'Edit' : 'Done';
     $('prompt-help').innerHTML = !writing ? 'The players are writing prompts for each other.'
       : wr.done ? '<b>Done!</b> Waiting for everyone else...'
-        : 'Make it drawable in 90 seconds, but fun to fail at. It goes to two other players.';
+        : 'Make it drawable in 60 seconds, but fun to fail at. It goes to two other players.';
     readyPills($('prompt-ready'), p.players || [], p.done);
   }
   function hidePrompt() {
@@ -1205,7 +1205,7 @@
     });
   }
 
-  // The reveal: who drew what, the points, a CLOSE ENOUGH! stamp for the winner, and the loser crumpled up.
+  // The reveal: who drew what, the points, an "X wins!" stamp for the winner, and the loser crumpled up.
   function runReveal(m) {
     clearMuTimers();
     settleDrawings();
@@ -1232,7 +1232,13 @@
       winners.forEach((i) => {
         const f = fs[i];
         f.classList.add('win');
-        f.querySelector('.stamp').textContent = tie ? '≈ DEAD HEAT' : m.final ? '≈ CLOSE ENOUGH!' : '≈ CLOSE ENOUGH!';
+        const d = m.drawings[i];
+        const who = d.author;
+        const text = tie ? 'Dead heat' : d.attempt ? `Attempt ${d.attempt} wins!`
+          : !who ? 'Winner!' : who.id === state.playerId ? 'You win!' : `${who.name} wins!`;
+        const stamp = f.querySelector('.stamp');
+        stamp.textContent = text;
+        stamp.classList.toggle('long', text.length > 14);
       });
       if (winners.length && k) playSfx('stamp');
     });

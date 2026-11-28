@@ -2,7 +2,7 @@
 //
 // Rounds 1 and 2: everyone writes a prompt for someone else to draw (PROMPT, 40 s). Each prompt goes to two
 // players who didn't write it (a ring deal: everyone draws two prompts, against a different opponent each
-// time). Then two drawing sessions, one prompt each (DRAW, 90 s each). Then each prompt is a matchup: the
+// time). Then two drawing sessions, one prompt each (DRAW, 60 s each). Then each prompt is a matchup: the
 // prompt (credited to its writer), the two drawings replayed stroke by stroke, everyone except the two artists
 // votes (the writer and the crowd too), then the reveal (artists, the vote split, points; the loser gets
 // crumpled up), then discussion time until Continue.
@@ -24,7 +24,7 @@
   const SCORING_PLAYERS = 3; // two artists and someone to vote; fewer is practice (no points)
   const ROUNDS = 3; // round 3 is the final
   const PROMPT_SECONDS = 40; // write a prompt for someone else
-  const DRAW_SECONDS = 90; // per drawing
+  const DRAW_SECONDS = 60; // per drawing
   const GRACE_MS = 2000; // after a clock hits 0: drawings (and prompts) sent at the buzzer still count
   const NEXT_DRAWING_MS = 2500; // the "Next one!" card between the two drawings
   const PROMPT_MAX = 70; // characters in a prompt
