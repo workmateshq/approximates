@@ -50,7 +50,9 @@
   // Drawings: strokes on an 800 x 600 page, each [colour, size, x0, y0, x1, y1, ...] in whole pixels.
   const CANVAS_W = 800;
   const CANVAS_H = 600;
-  const PALETTE = ['#1c1b19', '#d6332a', '#2b5fb4', '#2f8f4e', '#f2b82e', '#8a8580', '#ffffff']; // the last one is the eraser
+  // Black, red, orange, yellow, green, blue, pink, brown, grey; the last one is the eraser.
+  const PALETTE = ['#1c1b19', '#d6332a', '#f07c1e', '#f2c12e', '#2f8f4e', '#2b5fb4', '#ee7fb0', '#8b5a2b', '#8a8580', '#ffffff'];
+  const COLOUR_NAMES = ['Black', 'Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Pink', 'Brown', 'Grey', 'Rubber'];
   const SIZES = [4, 10, 24];
   const MAX_STROKES = 800;
   const MAX_POINTS = 8000; // points across a whole drawing
@@ -845,6 +847,7 @@
     CANVAS_W,
     CANVAS_H,
     PALETTE,
+    COLOUR_NAMES,
     SIZES,
     MAX_STROKES,
     MAX_POINTS,

@@ -907,8 +907,8 @@
       b.className = `swatch${i === Draw.ERASER ? ' eraser' : ''}`;
       b.style.setProperty('--c', c);
       b.dataset.c = i;
-      b.title = i === Draw.ERASER ? 'Rubber' : 'Colour';
-      b.setAttribute('aria-label', i === Draw.ERASER ? 'Rubber' : `Colour ${i + 1}`);
+      b.title = Engine.COLOUR_NAMES[i];
+      b.setAttribute('aria-label', Engine.COLOUR_NAMES[i]);
       b.addEventListener('click', () => { dr.pad.color = i; renderTools(); playSfx('pop'); });
       return b;
     }));

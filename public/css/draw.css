@@ -16,7 +16,7 @@
   transform: rotate(-8deg); padding: 0 12px; border-radius: 10px; box-shadow: inset 0 0 0 3px var(--red);
 }
 .draw-tools { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; justify-content: center; }
-.draw-colours, .draw-sizes { display: flex; gap: 8px; align-items: center; padding: 7px 10px; background: #fff; border-radius: 999px; box-shadow: 0 2px 10px rgba(31, 42, 68, 0.1); }
+.draw-colours, .draw-sizes { display: flex; gap: 6px; align-items: center; padding: 7px 10px; background: #fff; border-radius: 999px; box-shadow: 0 2px 10px rgba(31, 42, 68, 0.1); }
 .swatch, .size {
   width: 36px; height: 36px; border-radius: 50%; border: 0; cursor: pointer; padding: 0; display: grid; place-items: center;
   transition: transform 0.12s var(--ease), box-shadow 0.12s;
@@ -37,6 +37,8 @@
 @media (max-width: 640px) {
   .draw-paper { width: 100%; min-width: 0; }
   .draw-tools { gap: 8px; }
-  .swatch, .size { width: 32px; height: 32px; }
+  .draw-colours { gap: 4px; padding: 6px 8px; }
+  .swatch, .size { width: 28px; height: 28px; }
+  .swatch.eraser { width: 24px; }
   #draw-done { width: 100%; }
 }

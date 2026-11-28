@@ -97,6 +97,17 @@
     return () => cancelAnimationFrame(raf);
   }
 
+  // Under CSS zoom on <html>, Chrome and newer Safari report getBoundingClientRect in the same units as the
+  // pointer's clientX/Y, but older Safari reports it unzoomed (about 11% too big at zoom 0.9), which put strokes
+  // left of the cursor. The canvas's layout width x the zoom is its true on-screen width in every browser, so if
+  // the rect disagrees, scale it back into pointer units.
+  function rectScale(canvas, rect) {
+    const zoom = Number(getComputedStyle(document.documentElement).zoom) || 1;
+    if (zoom === 1 || !rect.width) return 1;
+    const k = (canvas.offsetWidth * zoom) / rect.width;
+    return Math.abs(k - 1) < Math.abs(k - zoom) ? 1 : zoom;
+  }
+
   // A drawing pad on a canvas. onChange(strokes) fires as you draw (throttle on the caller's side).
   function createPad(canvas, { onChange } = {}) {
     const pad = { strokes: [], color: 0, size: 1, enabled: true };
@@ -104,7 +115,8 @@
     let ctx = fit(canvas);
     const toPage = (e) => {
       const r = canvas.getBoundingClientRect();
-      return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H];
+      const k = rectScale(canvas, r);
+      return [((e.clientX - r.left * k) / (r.width * k)) * W, ((e.clientY - r.top * k) / (r.height * k)) * H];
     };
     canvas.style.touchAction = 'none';
     canvas.addEventListener('pointerdown', (e) => {
