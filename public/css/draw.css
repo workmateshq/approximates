@@ -1,7 +1,7 @@
 /* Approximates: the drawing pad. A sheet of white paper, a row of felt tips, three nib sizes and a rubber. */
 .draw-view { max-width: 980px; }
 .draw-card { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.draw-prompt { font-family: var(--hand); font-size: clamp(28px, 4.4vw, 42px); line-height: 1.1; text-align: center; color: var(--blue); max-width: 760px; text-wrap: balance; }
+.draw-prompt { font-family: var(--hand); font-size: clamp(22px, 3vw, 31px); line-height: 1.1; text-align: center; color: var(--blue); max-width: 760px; text-wrap: balance; }
 .draw-paper {
   /* 4:3, as big as fits under the HUD with the tools below */
   width: min(100%, 820px, calc((100vh / 0.9 - 330px) * 4 / 3)); min-width: 280px; aspect-ratio: 4 / 3;
