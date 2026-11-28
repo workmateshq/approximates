@@ -236,55 +236,9 @@
     sfx[name](...args);
   }
 
-  // ---------- The announcer (speechSynthesis): reads the prompts ----------
-  let voices = [];
-  const loadVoices = () => { if (window.speechSynthesis) voices = window.speechSynthesis.getVoices() || []; };
-  if (window.speechSynthesis) {
-    loadVoices();
-    window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
-  }
-  const NOVELTY = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|hysterical|grandma|grandpa|junior)\b/i;
-  function announcerVoice() {
-    if (!voices.length) loadVoices();
-    const en = voices.filter((v) => /^en([-_]|$)/i.test(v.lang) && !NOVELTY.test(v.name));
-    // The announcer: a British female voice. First a high-quality one (Edge's neural "Online (Natural)" voices,
-    // Apple's downloadable Premium / Enhanced ones), British then any accent; then Martha on Apple devices or the
-    // closest match on Chrome / Windows / Android; then any female voice; then any British or English one.
-    const HQ = /\b(natural|neural|premium|enhanced)\b/i;
-    const FEMALE = /\b(female|martha|serena|kate|stephanie|sonia|libby|hazel|maisie|emma|bella|abbi|olivia|natasha|clara|amy|emily|samantha|karen|moira|tessa|aria|jenny|zira|susan|fiona|allison|ava|nicky|catherine|michelle|ana|zoe|joanna|kendra|kimberly|salli|google us english)\b/i;
-    const MALE = /\b(male|daniel|arthur|ryan|thomas|george|oliver|alex|aaron|fred|guy|david|mark|christopher|eric|roger|andrew|brian|jamie|rishi|tom|evan|reed|ralph)\b/i;
-    const female = en.filter((x) => FEMALE.test(x.name) && !MALE.test(x.name));
-    const gb = (x) => /^en[-_]GB/i.test(x.lang);
-    const hq = female.filter((x) => HQ.test(x.name));
-    if (hq.find(gb)) return hq.find(gb);
-    for (const name of ['Martha', 'Google UK English Female', 'Microsoft Sonia', 'Microsoft Libby', 'Microsoft Hazel', 'Serena', 'Kate', 'Stephanie']) {
-      const v = female.find((x) => x.name.includes(name));
-      if (v) return v;
-    }
-    return hq[0] || female.find(gb) || female[0] || en.find(gb) || en[0] || null;
-  }
-  // Lines queue up; cancel() clears them. Only with sound effects on.
-  function say(text, { rate = 1.05, pitch = 1, cancel = false } = {}) {
-    const synth = window.speechSynthesis;
-    if (!synth || !soundPrefs.sfx || !text) return;
-    if (cancel) synth.cancel();
-    // Blanks ("___") are read out as "blank".
-    const u = new SpeechSynthesisUtterance(text.replace(/_{2,}/g, ' blank '));
-    const v = announcerVoice();
-    if (v) {
-      u.voice = v;
-      u.lang = v.lang;
-    }
-    u.rate = rate;
-    u.pitch = pitch;
-    synth.speak(u);
-  }
-  const hush = () => { if (window.speechSynthesis) window.speechSynthesis.cancel(); };
-
   // ---------- Sound effects on/off ----------
   function applySoundPrefs() {
     if (sfxGain) sfxGain.gain.value = soundPrefs.sfx ? 0.8 : 0;
-    if (!soundPrefs.sfx) hush();
     [['sfx-toggle', soundPrefs.sfx, 'Sound effects and voice']].forEach(([id, on, label]) => {
       const btn = $(id);
       btn.setAttribute('aria-pressed', String(on));
@@ -391,7 +345,6 @@
 
   function showLobby() {
     clearGameScreens();
-    hush();
     $('game-view').style.display = 'none';
     $('lobby-card').style.display = 'block';
     document.body.classList.remove('in-game');
@@ -793,7 +746,6 @@
     bar.style.width = '100%';
     intro = { key, src: null, gain: null };
     const mine = intro;
-    hush();
     // A voiceover, if one's been recorded (sound/intro-vo.mp3, sound/final-round-vo.mp3).
     loadSample(def.sound).then((buf) => {
       const a = getAudioCtx();
@@ -990,7 +942,6 @@
       dr.lastSend = 0;
       playSfx('whistle');
       if (prompt) {
-        say(`Draw: ${prompt}`, { cancel: true });
         announce(`Drawing ${p.drawStep} of ${p.drawSteps}. Draw: ${prompt}. You have ${Math.round(p.phaseMs / 1000)} seconds.`);
       } else announce('The players are drawing.');
       requestAnimationFrame(() => pad.redraw());
@@ -1124,7 +1075,6 @@
     if (t < 0.3) {
       replay($('mu-prompt'), 'pop');
       playSfx('whistle');
-      say(m.writer ? `${m.writer.name} asked for: ${m.prompt}` : m.prompt, { cancel: true });
       announce(`${m.writer ? `${m.writer.name}'s prompt` : 'The prompt'}: ${m.prompt}`);
     }
     // Head to head: drawing A replays, then OR, then drawing B. The final: everyone's at once.
@@ -1175,7 +1125,6 @@
     else $('mu-help').textContent = 'Tap the better drawing!';
     $('mu-cast').hidden = !(m.final && voting);
     $('mu-cast').disabled = true;
-    hush();
     announce(isArtist(m) && canVote(m) ? 'Pick your closer attempt.' : isArtist(m) ? 'Your drawing is up. The others are voting.' : m.final ? (m.picks === 1 ? 'Pick your favourite.' : `Pick up to ${m.picks} favourites.`) : 'Vote for the better drawing.');
   }
 

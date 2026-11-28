@@ -63,7 +63,7 @@ There is no game server. Approximates is peer-to-peer, so it runs on any static 
   - `next {matchup}`, `nextRound {round}`, `skipIntro`, `rename`
 - **Drawings** are lists of strokes, `[colour, size, x0, y0, x1, y1, ...]` (the colour is a palette index, or `#rrggbb` from the picker), on an 800×600 page ([`public/js/draw.js`](public/js/draw.js)). The host clamps and limits every drawing (800 strokes, 8000 points) and every prompt, and every screen escapes text before showing it.
 - **Connections**: players connect over WebRTC with [PeerJS](https://peerjs.com/) ([`public/js/net.js`](public/js/net.js)). Big messages (drawings) are split into chunks. For networks that can't connect directly, add a TURN relay in [`public/js/config.js`](public/js/config.js).
-- **Audio**: one `AudioContext` with a sound-effect gain and toggle. The effects (whistle, pop, scribble, crumple, stamp) are synthesised in the browser; the podium golf clap is a recording ([`public/sound/golf-clap.mp3`](public/sound/golf-clap.mp3)). The announcer uses `speechSynthesis`.
+- **Audio**: one `AudioContext` with a sound-effect gain and toggle. The effects (whistle, pop, scribble, crumple, stamp) are synthesised in the browser; the podium golf clap is a recording ([`public/sound/golf-clap.mp3`](public/sound/golf-clap.mp3)).
 
 ### Files
 
