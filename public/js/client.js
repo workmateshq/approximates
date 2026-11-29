@@ -205,31 +205,25 @@
       noise(t + 0.01, 0.03, 'highpass', 4000, 0.15, 0.7);
     },
     // Game-show fanfare: a rising run into a held chord with sparkle on top.
-    // A clean sweep: a xylophone "ta-da!" (a quick run up, a ringing major chord), then sparkles.
+    // A clean sweep: a gentle three-note chime (G, C, E), each struck like a bell and left to ring.
     win() {
       const t0 = ac.currentTime + 0.02;
-      const mallet = (t, freq, len, peak) => {
-        [[1, peak], [4, peak * 0.18], [10, peak * 0.05]].forEach(([k, p], j) => {
+      // A bell: a sine fundamental with a few inharmonic overtones that fade faster than it does.
+      const bell = (t, freq, peak) => {
+        [[1, 1, 2.4], [2.76, 0.3, 1.1], [5.4, 0.12, 0.6], [8.93, 0.05, 0.35]].forEach(([k, amp, ring]) => {
           const o = ac.createOscillator();
           o.type = 'sine';
           o.frequency.value = freq * k;
           const g = ac.createGain();
-          const ring = j ? len * 0.25 : len;
           g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(p, t + 0.004);
+          g.gain.exponentialRampToValueAtTime(peak * amp, t + 0.006);
           g.gain.exponentialRampToValueAtTime(0.0001, t + ring);
           o.connect(g).connect(sfxGain);
           o.start(t);
           o.stop(t + ring + 0.05);
         });
       };
-      // ta-da: C E G, then the big C chord (with a soft pad underneath so it rings warm)
-      [523.25, 659.25, 783.99].forEach((f, i) => mallet(t0 + i * 0.085, f, 0.35, 0.22));
-      const hit = t0 + 0.3;
-      [1046.5, 1318.5, 1568].forEach((f) => mallet(hit, f, 1.4, 0.16));
-      mallet(hit, 523.25, 1.6, 0.14);
-      [523.25, 659.25, 783.99].forEach((f) => tone(hit, 'triangle', f, f, 1.2, 0.035, 0.06));
-      [2093, 2637, 3136, 4186, 3136, 4186].forEach((f, i) => mallet(hit + 0.35 + i * 0.07, f, 0.4, 0.06));
+      [783.99, 1046.5, 1318.5].forEach((f, i) => bell(t0 + i * 0.18, f, 0.16));
     },
   };
   function playSfx(name, ...args) {
