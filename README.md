@@ -19,7 +19,7 @@ Play it at **https://workmateshq.github.io/approximates/**, or jump straight int
 2. **Dealing**: each prompt goes to two other players, in a ring. Player _i_ draws prompt _i_ + 1 first, then prompt _i_ + 2, so nobody draws their own and your two opponents are different people.
 3. **Drawing (60 seconds each, one at a time)**: draw the first prompt, then a "Next one!" card, then the second.
    - Ten felt-tip colours (black, red, orange, yellow, green, blue, pink, brown, grey, light grey), a rainbow swatch that opens a colour picker for any colour you like (change it whenever), a rubber and three nib sizes. **No undo**: commit to every line.
-   - The clock always runs the full 60 seconds. **I'm done** shows the others you're finished, but you can keep tweaking (drawing again un-marks you). Whatever's on the page at zero is used.
+   - The clock always runs the full 60 seconds. **I'm done** shows the others you're finished; it then turns into **Edit** so you can keep tweaking (or just draw, which un-marks you too). Whatever's on the page at zero is used.
    - Drafts go to the host every few seconds, so a dropped connection doesn't lose your drawing.
 4. **Matchups**: the prompts come up one at a time. The prompt is shown with who wrote it. Then drawing A replays stroke by stroke, then **OR**, then drawing B.
 5. **Voting (15 seconds)**: everyone except the two artists votes, including the prompt's writer and the crowd. Voters' faces appear under the drawing they picked.

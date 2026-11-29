@@ -982,11 +982,14 @@
     $('draw-prompt-text').textContent = prompt || '';
     $('draw-view').classList.toggle('finished', dr.locked);
     $('draw-view').classList.toggle('marked-done', dr.done && !dr.locked);
-    $('draw-done').disabled = dr.done;
-    $('draw-done').textContent = dr.done ? 'Done ✓' : "I'm done";
+    // I'm done, then Edit (back to drawing) until time's up.
+    const btn = $('draw-done');
+    btn.disabled = dr.locked;
+    btn.classList.toggle('ghost', dr.done && !dr.locked);
+    btn.textContent = dr.locked ? 'Pencils down' : dr.done ? 'Edit' : "I'm done";
     $('draw-help').innerHTML = !prompt ? 'The artists are at work. Get ready to vote.'
       : dr.locked ? `<b>Time's up!</b> Pencils down.`
-        : dr.done ? `<b>Done!</b> You can keep tweaking it until time's up.`
+        : dr.done ? `<b>Done!</b> Press Edit (or just draw) to keep tweaking it until time's up.`
         : p.drawSteps === 2 && (p.players || []).length < Engine.SCORING_PLAYERS ? (p.drawStep === 1 ? 'Practice: you get two attempts at this one. No undo.' : 'Attempt 2: same prompt, draw it again. No undo.')
           : 'No undo. Commit to every line.';
     readyPills($('draw-ready'), Object.keys(p.assigned || {}), p.done);
@@ -995,7 +998,9 @@
     $('draw-view').hidden = true;
     $('between-overlay').classList.remove('show');
   }
-  $('draw-done').addEventListener('click', () => { markDone(); playSfx('submit'); });
+  $('draw-done').addEventListener('click', () => {
+    if (dr.done) { backToDrawing(); playSfx('pop'); } else { markDone(); playSfx('submit'); }
+  });
   window.addEventListener('resize', () => { if (dr.pad && !$('draw-view').hidden) dr.pad.redraw(); });
 
   // The clocks: writing and drawing count down; at 0 your drawing is sent as it is.
