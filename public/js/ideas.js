@@ -139,7 +139,6 @@
   const FINAL_PROMPTS = [
     'A self-portrait (be honest)',
     'Your dream holiday',
-    'The person on your left as a superhero',
     'What you\'ll look like in 40 years',
     'The best invention that doesn\'t exist yet',
     'The worst possible pet',
