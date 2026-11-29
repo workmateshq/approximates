@@ -49,7 +49,7 @@ Play it at **https://workmateshq.github.io/approximates/**, or jump straight int
 
 ## Prompts
 
-The ideas jar and the final prompts are in [`public/js/ideas.js`](public/js/ideas.js): 120 ideas and 35 final prompts. There's no profanity filter; players write whatever they like.
+The ideas jar and the final prompts are in [`public/js/ideas.js`](public/js/ideas.js): 120 ideas and 26 final prompts. There's no profanity filter; players write whatever they like.
 
 ## How it works
 
