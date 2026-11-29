@@ -694,13 +694,13 @@
       kicker: 'How to play',
       title: 'Approximates',
       rules: [
-        // Timed to the voiceover (sound/intro-vo.mp3, 31.0 s)
+        // Timed to the voiceover (sound/intro-vo.mp3, 30.1 s)
         [5.0, 'Write something for someone else to draw (40 seconds). Keep it suitable for work!'],
         [12.8, 'Then draw whatever you\'re given: two drawings, 60 seconds each. No undo. Make every line count.'],
         [20.8, 'The drawings go head to head, and everyone else votes for the best one.'],
         [24.7, 'The winning doodle gets points (double in round 2, triple in the final). The loser gets screwed up and chucked in the bin.'],
       ],
-      cta: [29.4, 'Pencils down!'],
+      cta: [29.4, 'Pencils at the ready!'],
     },
     final: {
       sound: 'final-round-vo',
