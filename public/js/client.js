@@ -316,7 +316,7 @@
     $('setup-view').style.display = 'none';
     $('room-view').style.display = 'block';
     $('room-code-txt').textContent = payload.roomCode;
-    ['intro-vo', 'final-round-vo', 'golf-clap', 'paper-scrunch'].forEach(loadSample);
+    ['intro-vo', 'final-round-vo', 'golf-clap', 'paper-scrunch', 'reveal-01', 'reveal-02'].forEach(loadSample);
     $('lobby-card').classList.toggle('link-room', state.linkRoom);
     renderSlots();
     const count = state.lobby.players.length;
@@ -1003,7 +1003,16 @@
     if (p.phase === 'prompt') runClock($('prompt-clock'), p.endsAt, wr.key, wr);
     if (p.phase === 'draw') {
       const left = runClock($('draw-clock'), p.endsAt, dr.key, dr);
-      if (left <= 0) finishDrawing();
+      if (left <= 0) {
+        finishDrawing();
+        // The last drawing of the round is done: "Time's up..." (fills the pause before the reveal), for
+        // everyone, once; the two recordings take turns round by round.
+        if (p.drawStep === p.drawSteps && dr.revealVo !== dr.key && p.endsAt - net.hostNow() > -1500) {
+          dr.revealVo = dr.key;
+          dr.revealAt = performance.now();
+          playSample(p.round % 2 ? 'reveal-01' : 'reveal-02', 1.1);
+        }
+      }
     }
     if (p.phase === 'matchup') tickMatchupClock(p);
   }
@@ -1099,7 +1108,7 @@
     if (or) or.classList.remove('in');
     if (t < 0.3) {
       replay($('mu-prompt'), 'pop');
-      playSfx('whistle');
+      if (performance.now() - (dr.revealAt || 0) > 3500) playSfx('whistle'); // not over the time's-up voice
       announce(`${m.writer ? `${m.writer.name}'s prompt` : 'The prompt'}: ${m.prompt}`);
     }
     // Head to head: drawing A replays, then OR, then drawing B. The final: every page goes up blank, then each
