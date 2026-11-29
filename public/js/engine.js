@@ -51,8 +51,8 @@
   const PLAYER_COLORS = ['#E8432E', '#2E7DD7', '#F5B400', '#3BA55C', '#9B59D0', '#EE7A1F', '#E64E9B', '#1FA9A0'];
   const NAME_MAX = 16; // characters in a player's name
 
-  // Drawings: strokes on an 800 x 600 page, each [colour, size, x0, y0, x1, y1, ...] in whole pixels.
-  const CANVAS_W = 800;
+  // Drawings: strokes on a 960 x 600 page (16:10), each [colour, size, x0, y0, x1, y1, ...] in whole pixels.
+  const CANVAS_W = 960;
   const CANVAS_H = 600;
   // Black, red, orange, yellow, green, blue, pink, brown, grey, light grey; the last one is the eraser.
   const PALETTE = ['#1c1b19', '#d6332a', '#f07c1e', '#f2c12e', '#2f8f4e', '#2b5fb4', '#ee7fb0', '#8b5a2b', '#8a8580', '#d9d6d0', '#ffffff'];

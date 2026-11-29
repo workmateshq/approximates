@@ -61,7 +61,7 @@ There is no game server. Approximates is peer-to-peer, so it runs on any static 
   - `drawing {round, step, strokes, done}`
   - `vote {matchup, choice: 'a' | 'b'}`, or `{matchup, choices: [...]}` in the final
   - `next {matchup}`, `nextRound {round}`, `skipIntro`, `rename`
-- **Drawings** are lists of strokes, `[colour, size, x0, y0, x1, y1, ...]` (the colour is a palette index, or `#rrggbb` from the picker), on an 800×600 page ([`public/js/draw.js`](public/js/draw.js)). The host clamps and limits every drawing (800 strokes, 8000 points) and every prompt, and every screen escapes text before showing it.
+- **Drawings** are lists of strokes, `[colour, size, x0, y0, x1, y1, ...]` (the colour is a palette index, or `#rrggbb` from the picker), on a 960×600 page ([`public/js/draw.js`](public/js/draw.js)). The host clamps and limits every drawing (800 strokes, 8000 points) and every prompt, and every screen escapes text before showing it.
 - **Connections**: players connect over WebRTC with [PeerJS](https://peerjs.com/) ([`public/js/net.js`](public/js/net.js)). Big messages (drawings) are split into chunks. For networks that can't connect directly, add a TURN relay in [`public/js/config.js`](public/js/config.js).
 - **Audio**: one `AudioContext` with a sound-effect gain and toggle. The effects (whistle, pop, scribble, stamp) are synthesised in the browser; the time's-up voiceovers when the last drawing of a round ends (`reveal-01.mp3` and `reveal-02.mp3`, taking turns), the paper scrunch ([`public/sound/paper-scrunch.mp3`](public/sound/paper-scrunch.mp3)) and the podium golf clap ([`public/sound/golf-clap.mp3`](public/sound/golf-clap.mp3)) are recordings.
 

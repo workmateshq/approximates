@@ -680,7 +680,7 @@
     const left = Math.max(0, endsAt - net.hostNow());
     const secs = Math.ceil(left / 1000);
     el.textContent = String(secs);
-    el.classList.toggle('panic', secs <= 5);
+    el.classList.toggle('panic', secs <= 10); // red and pulsing for the last 10 seconds; the ticks are the last 5
     if (store.tick !== `${key}:${secs}` && secs >= 1 && secs <= 5 && left > 0) playSfx('tick', secs <= 3);
     store.tick = `${key}:${secs}`;
     return left;
@@ -1231,7 +1231,9 @@
     const edge = () => {
       const side = Math.floor(Math.random() * 4);
       const t = rnd(0, 1);
-      return side === 0 ? [t * 800, 0] : side === 1 ? [800, t * 600] : side === 2 ? [t * 800, 600] : [0, t * 600];
+      const W = Draw.W;
+      const H = Draw.H;
+      return side === 0 ? [t * W, 0] : side === 1 ? [W, t * H] : side === 2 ? [t * W, H] : [0, t * H];
     };
     let facets = '';
     let lines = '';
@@ -1258,7 +1260,7 @@
       lines += `<polyline points="${off}" fill="none" stroke="rgba(255,255,255,0.95)" stroke-width="5" stroke-linejoin="round"/>`
         + `<polyline points="${d}" fill="none" stroke="rgba(31,42,68,${rnd(0.35, 0.6).toFixed(2)})" stroke-width="${rnd(3, 5.5).toFixed(1)}" stroke-linejoin="round"/>`;
     }
-    return `<svg viewBox="0 0 800 600" preserveAspectRatio="none" aria-hidden="true">${facets}${lines}</svg>`;
+    return `<svg viewBox="0 0 ${Draw.W} ${Draw.H}" preserveAspectRatio="none" aria-hidden="true">${facets}${lines}</svg>`;
   }
   function addCreases(paper) {
     if (!paper) return;
@@ -1440,7 +1442,7 @@
     });
   }
 
-  const CARD_W = 900;
+  const CARD_W = Draw.W + 100;
   const CARD_H = 840;
   async function drawingCard(item, d) {
     await Promise.all(['40px Schoolbell', '800 26px Archivo', '900 30px Archivo'].map((f) => document.fonts.load(f).catch(() => {})));

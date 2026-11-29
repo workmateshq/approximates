@@ -1,4 +1,4 @@
-// Approximates drawing: a pad you draw on (recording compact strokes on an 800 x 600 page) and a renderer that
+// Approximates drawing: a pad you draw on (recording compact strokes on a 960 x 600 page) and a renderer that
 // draws or replays strokes stroke by stroke. Strokes are [colour, size, x0, y0, x1, y1, ...] (see engine.js).
 // The last palette colour is the eraser: it rubs out down to the paper underneath.
 (function (root) {
@@ -63,7 +63,7 @@
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  // Draws every stroke onto a context already scaled to the 800x600 page (for exporting).
+  // Draws every stroke onto a context already scaled to the page (for exporting).
   function paint(ctx, strokes) {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
