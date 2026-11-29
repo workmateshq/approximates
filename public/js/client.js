@@ -700,7 +700,7 @@
         [20.8, 'The drawings go head to head, and everyone else votes for the best one.'],
         [24.7, 'The winning doodle gets points (double in round 2, triple in the final). The loser gets screwed up and chucked in the bin.'],
       ],
-      cta: [29.4, 'Pencils at the ready!'],
+      cta: [29.4, 'Ready to doodle?'],
     },
     final: {
       sound: 'final-round-vo',
