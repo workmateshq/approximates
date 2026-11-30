@@ -1,5 +1,6 @@
 /* Approximates: the in-game top bar, player chips, the shared phase layout and the prompt-writing screen. */
-#game-view { display: none; flex-direction: column; align-items: center; width: 100%; max-width: 1100px; position: relative; flex: 1; }
+/* overflow-y: clip: the tossed paper ball vanishes off the bottom instead of growing the page (no scrollbar) */
+#game-view { overflow-x: visible; overflow-y: clip; display: none; flex-direction: column; align-items: center; width: 100%; max-width: 1100px; position: relative; flex: 1; }
 /* Equal side columns, so the chips are centred on the screen */
 .hud { width: 100%; display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 10px; margin-bottom: 14px; }
 .hud > :first-child { justify-self: start; }

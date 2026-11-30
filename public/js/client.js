@@ -1316,7 +1316,14 @@
       : tie ? [] : m.drawings.map((_, i) => i).filter((i) => !winners.includes(i));
     later(k * 1900, () => {
       losers.forEach((i) => {
-        if (k) addCreases(fs[i].querySelector('.paper'));
+        const paper = fs[i].querySelector('.paper');
+        if (k) {
+          addCreases(paper);
+          // Once it's been thrown, it's gone (no leftover box below the screen).
+          paper.addEventListener('animationend', (e) => {
+            if (e.animationName === 'crumple') fs[i].classList.replace('crumple', 'crumpled');
+          });
+        }
         fs[i].classList.add(k ? 'crumple' : 'crumpled');
       });
       if (losers.length && k) playSfx('crumple');
