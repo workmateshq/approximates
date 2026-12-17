@@ -8,11 +8,15 @@
 //   between their clock and the host's (NTP-style pings, keeping the lowest round trip). net.hostNow()
 //   is the host's clock as seen from this browser.
 // The API mirrors the Socket.IO calls client.js used: net.on(event, fn) and net.emit(event, ...args, ack).
+// When peer to peer is blocked (VPNs, company networks), mates get in through Workmates' relay instead
+// (relay.js): the host's room is on both, and a guest who can't reach the host directly tries the relay.
 (function () {
   const PEER_PREFIX = 'approximates-v1-';
   const CONNECT_TIMEOUT_MS = 12000;
   // Once the matchmaking server's answered, how long to wait for the room's host before moving on.
   const HOST_TIMEOUT_MS = 12000;
+  // With Workmates' relay to fall back on, how long to give the PeerJS server before going by the relay.
+  const QUICK_TIMEOUT_MS = 6000;
   const HOST_RETRIES = 1; // a fresh attempt before giving up on a host: first tries sometimes just miss
   const GIVE_UP_MS = 60000;   // the longest anyone's left on "Connecting..."
   const SERVER_UNREACHABLE =
@@ -139,6 +143,8 @@
     let room = null;
     let ticker = null;
     let hostConn = null;
+    let relayHost = null; // host only: its room on Workmates' relay
+    let epoch = 0;        // bumped by teardown(), so a relay answer for an older attempt is dropped
     let localId = null;
     let lastLobby = null; // client only: latest lobby, used to decide who takes over hosting
     let clockOffset = 0; // host clock minus ours (0 when we're the host)
@@ -155,12 +161,14 @@
     }
 
     function teardown() {
-      const old = { peer, room, ticker, hostConn, conns: [...conns.values()] };
+      const old = { peer, room, ticker, hostConn, relayHost, conns: [...conns.values()] };
+      epoch++;
       mode = null;
       peer = null;
       room = null;
       ticker = null;
       hostConn = null;
+      relayHost = null;
       localId = null;
       lastLobby = null;
       clearTimeout(syncTimer);
@@ -172,6 +180,7 @@
       old.conns.forEach((c) => c.close());
       if (old.hostConn) old.hostConn.close();
       if (old.peer) old.peer.destroy();
+      if (old.relayHost) old.relayHost.stop();
     }
 
     // ---------- Host ----------
@@ -228,55 +237,146 @@
       teardown();
       const code = fixedCode || generateRoomCode();
       dispatch('status', fixedCode ? 'Opening the room...' : 'Connecting to the matchmaking server...');
-      const p = new Peer(PEER_PREFIX + code, peerOptions());
-      peer = p;
-      const timer = setTimeout(() => {
-        if (peer !== p || mode === 'host') return;
-        teardown();
-        ack({ ok: false, error: SERVER_UNREACHABLE });
-      }, CONNECT_TIMEOUT_MS);
-
-      p.on('open', (id) => {
-        if (peer !== p) return;
-        clearTimeout(timer);
-        mode = 'host';
-        localId = id;
-        clockOffset = 0;
-        ticker = createTicker();
-        room = new GameRoom(splitSlot(code)[0], {
-          broadcast: hostBroadcast,
-          send: hostSend,
-          setInterval: ticker.setInterval,
-          clearInterval: ticker.clearInterval,
-          now: localNow,
-        });
-        const res = room.join(localId, preferredName);
-        ack({ ok: true, ...res.payload });
-        room.announceJoin(localId);
-      });
-      p.on('connection', acceptConnection);
-      // Losing the signalling server doesn't drop existing players; reconnect so new mates can still join.
-      p.on('disconnected', () => { if (peer === p && !p.destroyed) p.reconnect(); });
-      p.on('error', (err) => {
-        if (peer !== p) return;
-        if (mode === 'host') return console.warn('PeerJS error', err);
-        clearTimeout(timer);
-        if (err.type === 'unavailable-id') {
-          if (fixedCode) {
-            teardown();
-            return ack({ ok: false, taken: true, error: 'That room is busy. Try again in a moment.' });
-          }
-          if (attempt < 5) return createRoom(ack, attempt + 1, null, preferredName);
+      // The relay first: it says whether the code is free even when the PeerJS server can't be reached.
+      const my = epoch;
+      const relayReady = window.MatesRelay ? window.MatesRelay.openHost(PEER_PREFIX + code, acceptConnection) : Promise.resolve(null);
+      relayReady.then((relay) => {
+        if (my !== epoch) {
+          if (relay && relay.stop) relay.stop();
+          return;
         }
-        teardown();
-        const unreachable = ['network', 'server-error', 'socket-error', 'socket-closed'].includes(err.type);
-        ack({ ok: false, error: unreachable ? SERVER_UNREACHABLE : `Couldn't create a room (${err.type || err.message}).` });
+        if (relay === 'taken') return roomTaken();
+        relayHost = relay;
+        openPeer();
       });
+
+      function roomTaken() {
+        if (fixedCode) {
+          teardown();
+          return ack({ ok: false, taken: true, error: 'That room is busy. Try again in a moment.' });
+        }
+        if (attempt < 5) return createRoom(ack, attempt + 1, null, preferredName);
+        teardown();
+        ack({ ok: false, error: "Couldn't find a free room code. Try again." });
+      }
+
+      function openPeer() {
+        const p = new Peer(PEER_PREFIX + code, peerOptions());
+        peer = p;
+        const timer = setTimeout(() => {
+          if (peer !== p || mode === 'host') return;
+          serverDown();
+        }, relayHost ? QUICK_TIMEOUT_MS : CONNECT_TIMEOUT_MS);
+        // Can't reach the PeerJS server: host on the relay alone, if it's there.
+        const serverDown = () => {
+          clearTimeout(timer);
+          if (!relayHost) {
+            teardown();
+            return ack({ ok: false, error: SERVER_UNREACHABLE });
+          }
+          peer = null;
+          p.destroy();
+          hostOpen(PEER_PREFIX + code, true);
+        };
+
+        const hostOpen = (id, relayOnly) => {
+          clearTimeout(timer);
+          mode = 'host';
+          localId = id;
+          clockOffset = 0;
+          ticker = createTicker();
+          room = new GameRoom(splitSlot(code)[0], {
+            broadcast: hostBroadcast,
+            send: hostSend,
+            setInterval: ticker.setInterval,
+            clearInterval: ticker.clearInterval,
+            now: localNow,
+          });
+          const res = room.join(localId, preferredName);
+          ack({ ok: true, ...res.payload });
+          room.announceJoin(localId);
+        };
+        p.on('open', (id) => { if (peer === p) hostOpen(id, false); });
+        p.on('connection', acceptConnection);
+        // Losing the signalling server doesn't drop existing players; reconnect so new mates can still join.
+        p.on('disconnected', () => { if (peer === p && !p.destroyed) p.reconnect(); });
+        p.on('error', (err) => {
+          if (peer !== p) return;
+          if (mode === 'host') return console.warn('PeerJS error', err);
+          clearTimeout(timer);
+          if (err.type === 'unavailable-id') return roomTaken();
+          if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(err.type)) return serverDown();
+          teardown();
+          ack({ ok: false, error: `Couldn't create a room (${err.type || err.message}).` });
+        });
+      }
     }
 
     // ---------- Client ----------
 
+    // Straight to the host if we can; through Workmates' relay if not.
     function joinRoom(code, ack, preferredName) {
+      joinDirect(code, (res) => {
+        if (res.ok || !window.MatesRelay) return ack(res);
+        const my = epoch;
+        dispatch('status', 'Trying another way in...');
+        window.MatesRelay.connectGuest(PEER_PREFIX + code).then((conn) => {
+          if (my !== epoch) {
+            if (conn && conn.close) conn.close();
+            return;
+          }
+          if (!conn) return ack(res);
+          // (a host that answers neither way is a stale tab still holding the name on PeerJS)
+          if (conn === 'nohost') return ack(res.timeout === 'host' ? res : { ok: false, notFound: true, error: 'Room not found!' });
+          joinRelay(code, conn, ack, preferredName);
+        });
+      }, preferredName);
+    }
+
+    function joinRelay(code, conn, ack, preferredName) {
+      teardown();
+      const my = epoch;
+      hostConn = conn;
+      let settled = false;
+      const finish = (res) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (my !== epoch) return;
+        if (!res.ok) teardown();
+        ack(res);
+      };
+      const timer = setTimeout(() => finish({ ok: false, timeout: 'host', error: HOST_UNREACHABLE }), HOST_TIMEOUT_MS);
+      conn.on('open', () => {
+        dispatch('status', 'Joining...');
+        conn.send({ ev: 'joinRoom', ack: 1, name: preferredName });
+      });
+      const unchunk = makeUnchunker();
+      conn.on('data', (raw) => {
+        const msg = unchunk(raw);
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.pong) return onPong(msg.pong);
+        if (msg.ack) {
+          if (msg.res && msg.res.ok) {
+            mode = 'client';
+            localId = conn.peer;
+            lastLobby = msg.res;
+            startClockSync(conn);
+          }
+          return finish(msg.res || { ok: false, error: 'Unexpected reply from host.' });
+        }
+        if (!msg.ev || mode !== 'client') return;
+        if (msg.ev === 'lobbyUpdate' || msg.ev === 'gameStarted') lastLobby = msg.data;
+        dispatch(msg.ev, msg.data);
+      });
+      conn.on('close', () => {
+        if (hostConn !== conn) return;
+        if (mode === 'client') return handOver(code);
+        finish({ ok: false, timeout: 'host', error: HOST_UNREACHABLE });
+      });
+    }
+
+    function joinDirect(code, ack, preferredName) {
       teardown();
       let settled = false;
       let stage = 'server'; // 'server' until PeerJS opens, then 'host' until the host answers
@@ -294,7 +394,7 @@
       };
       let timer = setTimeout(
         () => finish({ ok: false, timeout: stage, error: stage === 'server' ? SERVER_UNREACHABLE : HOST_UNREACHABLE }),
-        CONNECT_TIMEOUT_MS,
+        window.MatesRelay ? QUICK_TIMEOUT_MS : CONNECT_TIMEOUT_MS,
       );
 
       p.on('open', () => {
