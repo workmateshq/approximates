@@ -12,9 +12,14 @@
     const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     const override = new URLSearchParams(location.search).get('relay');
     if (local && override) return override;
-    // Served by Workmates itself (workmateshq.com, or townhall-100x.onrender.com where that's blocked): its own relay.
+    // Served by Workmates itself (workmateshq.com, or workmates.onrender.com where that's blocked): its own relay.
     if (location.protocol === 'https:' && !/\.github\.io$/.test(location.hostname)) return `wss://${location.host}/mates-relay`;
     return 'wss://workmateshq.com/mates-relay';
+  }
+
+  // Workmates' TURN logins (GET /mates-turn), on the same server as its relay: [] until a TURN server is set up.
+  function turnUrl() {
+    return relayUrl().replace(/^ws/, 'http').replace(/\/mates-relay$/, '/mates-turn');
   }
 
   // PeerJS-style events. A relayed connection is open from the start, so an 'open' handler runs straight
@@ -167,5 +172,5 @@
     return conn;
   }
 
-  window.MatesRelay = { openHost, connectGuest, relayUrl };
+  window.MatesRelay = { openHost, connectGuest, relayUrl, turnUrl };
 })();
