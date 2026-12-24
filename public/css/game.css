@@ -16,6 +16,10 @@
 .icon-btn.off { color: var(--muted); }
 .icon-btn.off .off-slash { display: inline; }
 .icon-btn.off .on-waves { display: none; }
+/* Sound effects: a text switch that reads SFX on / SFX off, not a speaker icon. */
+.icon-btn.sfx-btn { width: auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding-left: 14px; padding-right: 14px; font-family: inherit; font-size: 14px; font-weight: 700; letter-spacing: 0.04em; line-height: 1; white-space: nowrap; }
+.icon-btn.sfx-btn svg { width: 18px; height: 18px; flex: none; }
+.icon-btn.sfx-btn .sfx-label { display: block; }
 .hud-centre { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; }
 .chip-p {
   display: flex; align-items: center; gap: 7px; padding: 4px 12px 4px 4px; border-radius: 999px;

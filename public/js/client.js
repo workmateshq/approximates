@@ -236,7 +236,7 @@
     if (sfxGain) sfxGain.gain.value = soundPrefs.sfx ? 0.8 : 0;
     [['sfx-toggle', soundPrefs.sfx, 'Sound effects and voice']].forEach(([id, on, label]) => {
       const btn = $(id);
-      btn.setAttribute('aria-pressed', String(on));
+      btn.querySelector('.sfx-label').textContent = `SFX ${on ? 'on' : 'off'}`;
       btn.classList.toggle('off', !on);
       btn.title = `${label} ${on ? 'on' : 'off'} (click to turn ${on ? 'off' : 'on'})`;
     });
